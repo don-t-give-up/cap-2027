@@ -1,0 +1,132 @@
+package app.cap2027
+
+import android.Manifest
+import android.annotation.SuppressLint
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.webkit.ValueCallback
+import android.webkit.WebChromeClient
+import android.webkit.WebResourceRequest
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import android.widget.FrameLayout
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.activity.ComponentActivity
+import androidx.activity.OnBackPressedCallback
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
+import androidx.health.connect.client.PermissionController
+import org.json.JSONObject
+
+class MainActivity : ComponentActivity() {
+    companion object {
+        const val APP_URL = "https://don-t-give-up.github.io/cap-2027/"
+        private val INSIDE = listOf("don-t-give-up.github.io", "cap2027.cap2027-resolution.workers.dev", "www.strava.com", "strava.com")
+    }
+
+    lateinit var web: WebView
+    private var fileCallback: ValueCallback<Array<Uri>>? = null
+    private var pendingSave: String? = null
+
+    val healthPermissions = registerForActivityResult(PermissionController.createRequestPermissionResultContract()) { granted ->
+        js("perm", JSONObject().put("ok", granted.containsAll(Health.PERMISSIONS)).put("some", granted.isNotEmpty()))
+    }
+    val notifPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        js("notif", JSONObject().put("ok", ok))
+        Reminders.schedule(this)
+    }
+    private val pickFile = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        fileCallback?.onReceiveValue(if (uri != null) arrayOf(uri) else null); fileCallback = null
+    }
+    private val createFile = registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        val text = pendingSave; pendingSave = null
+        if (uri != null && text != null) {
+            val ok = runCatching { contentResolver.openOutputStream(uri)?.use { it.write(text.toByteArray()) } }.isSuccess
+            js("saved", JSONObject().put("ok", ok))
+        }
+    }
+
+    fun saveFile(name: String, text: String) { pendingSave = text; createFile.launch(name) }
+
+    fun notifAllowed(): Boolean = Build.VERSION.SDK_INT < 33 ||
+        ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+
+    fun askNotif() {
+        if (notifAllowed()) { js("notif", JSONObject().put("ok", true)); Reminders.schedule(this) }
+        else notifPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+    }
+
+    /** Envoie un message à la page : window.capNative({type, ...}). */
+    fun js(type: String, data: JSONObject) {
+        data.put("type", type)
+        runOnUiThread { if (::web.isInitialized) web.evaluateJavascript("window.capNative&&window.capNative($data)", null) }
+    }
+
+    fun openExternal(uri: Uri) {
+        runCatching { startActivity(Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+    }
+
+    @SuppressLint("SetJavaScriptEnabled")
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        web = WebView(this)
+        // Android 15 dessine l'appli sous les barres du système : on réserve leur place (et celle du clavier).
+        val root = FrameLayout(this).apply { setBackgroundColor(0xFFF2F4FB.toInt()); addView(web) }
+        setContentView(root)
+        WindowCompat.getInsetsController(window, root).apply { isAppearanceLightStatusBars = true; isAppearanceLightNavigationBars = true }
+        ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
+            val b = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.ime() or WindowInsetsCompat.Type.displayCutout())
+            v.setPadding(b.left, b.top, b.right, b.bottom)
+            WindowInsetsCompat.CONSUMED
+        }
+        web.settings.apply {
+            javaScriptEnabled = true
+            domStorageEnabled = true
+            @Suppress("DEPRECATION") databaseEnabled = true
+            mediaPlaybackRequiresUserGesture = true
+            userAgentString = "$userAgentString Cap2027App/${BuildConfigLite.version(this@MainActivity)}"
+        }
+        web.addJavascriptInterface(Bridge(this), "CapApp")
+        web.webViewClient = object : WebViewClient() {
+            override fun shouldOverrideUrlLoading(view: WebView, req: WebResourceRequest): Boolean {
+                val u = req.url
+                val host = u.host ?: ""
+                if ((u.scheme == "https" || u.scheme == "http") && INSIDE.any { host == it }) return false
+                openExternal(u); return true
+            }
+        }
+        web.webChromeClient = object : WebChromeClient() {
+            override fun onShowFileChooser(v: WebView, cb: ValueCallback<Array<Uri>>, p: FileChooserParams): Boolean {
+                fileCallback?.onReceiveValue(null); fileCallback = cb
+                runCatching { pickFile.launch("*/*") }.onFailure { fileCallback = null; return false }
+                return true
+            }
+        }
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                if (web.canGoBack()) web.goBack() else { isEnabled = false; onBackPressedDispatcher.onBackPressed(); isEnabled = true }
+            }
+        })
+        val start = intent?.data?.takeIf { it.host == "don-t-give-up.github.io" }?.toString()
+        if (savedInstanceState != null) web.restoreState(savedInstanceState) else web.loadUrl(start ?: "$APP_URL?app=android")
+        Reminders.channel(this)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) { super.onSaveInstanceState(outState); web.saveState(outState) }
+
+    override fun onResume() {
+        super.onResume()
+        web.evaluateJavascript("window.capNativeResume&&window.capNativeResume()", null)
+    }
+}
+
+object BuildConfigLite {
+    fun version(a: android.content.Context): String = runCatching {
+        a.packageManager.getPackageInfo(a.packageName, 0).versionName ?: "1"
+    }.getOrDefault("1")
+}

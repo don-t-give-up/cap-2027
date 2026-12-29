@@ -1,0 +1,403 @@
+// Cap 2027 : service des rappels (Web Push), du classement et de Strava.
+// Il ne stocke que : l'adresse technique d'envoi de chaque téléphone, ses heures de rappel,
+// son fuseau horaire, le nombre de choses restantes aujourd'hui, le pseudo choisi et les points
+// de la semaine (pour le classement), et l'accès Strava s'il est relié.
+// Aucune tâche, aucune humeur, aucun sommeil n'arrive ici.
+import { DurableObject } from 'cloudflare:workers';
+
+const CORS = {
+  'access-control-allow-origin': '*',
+  'access-control-allow-headers': 'content-type',
+  'access-control-allow-methods': 'GET,POST,OPTIONS',
+};
+const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { 'content-type': 'application/json', ...CORS } });
+const okId = id => typeof id === 'string' && /^[a-z0-9]{16,40}$/.test(id);
+const toMin = s => { const [h, m] = String(s || '').split(':').map(Number); return (h || 0) * 60 + (m || 0); };
+const b64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const b64uStr = s => b64u(new TextEncoder().encode(s));
+const SEASON = { from: '2026-12-01', label: '2027' };
+const COLORS = ['#2563eb', '#e11d74', '#f97316', '#0d9488', '#7c3aed', '#16a34a', '#dc2626', '#0891b2'];
+const BAD = ['con', 'pute', 'putain', 'merde', 'salop', 'nique', 'encul', 'bite', 'couill', 'nazi', 'hitler', 'pd', 'fdp', 'ntm', 'batard', 'connard', 'conne', 'sexe', 'porn', 'fuck', 'shit', 'bitch'];
+
+function localNow(tz) {
+  let p;
+  try { p = new Intl.DateTimeFormat('en-CA', { timeZone: tz || 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', weekday: 'short' }).formatToParts(new Date()); }
+  catch (e) { return localNow('Europe/Paris'); }
+  const g = t => p.find(x => x.type === t).value;
+  return { day: `${g('year')}-${g('month')}-${g('day')}`, min: +g('hour') * 60 + +g('minute'), wd: g('weekday') };
+}
+function weekOf(tz) {
+  const n = localNow(tz), w = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].indexOf(n.wd);
+  const d = new Date(n.day + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() - Math.max(0, w));
+  return d.toISOString().slice(0, 10);
+}
+function cleanNotif(n) {
+  n = n && typeof n === 'object' ? n : {};
+  const t = v => (/^\d{2}:\d{2}$/.test(v || '') ? v : null);
+  return { m: n.m !== false, mt: t(n.mt) || '08:30', s: n.s !== false, st: t(n.st) || '20:30' };
+}
+function cleanPseudo(p) {
+  p = String(p || '').trim().replace(/\s+/g, ' ');
+  if (!/^[\p{L}\p{N}_ .-]{3,16}$/u.test(p)) return { err: 'Ton pseudo doit faire 3 à 16 caractères : lettres, chiffres, espace, point ou tiret.' };
+  const n = p.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '');
+  const words = p.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').split(/[^a-z0-9]+/);
+  if (BAD.some(b => (b.length <= 3 ? words.includes(b) : n.includes(b)))) return { err: 'Ce pseudo n’est pas accepté. Choisis-en un autre.' };
+  return { p, key: n || p.toLowerCase() };
+}
+
+async function vapidHeader(env, endpoint) {
+  const aud = new URL(endpoint).origin;
+  const head = b64uStr(JSON.stringify({ typ: 'JWT', alg: 'ES256' }));
+  const body = b64uStr(JSON.stringify({ aud, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: env.APP_URL }));
+  const key = await crypto.subtle.importKey('jwk', JSON.parse(env.VAPID_PRIV), { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
+  const sig = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, key, new TextEncoder().encode(head + '.' + body));
+  return `vapid t=${head}.${body}.${b64u(sig)}, k=${env.VAPID_PUB}`;
+}
+async function sendPush(env, endpoint) {
+  const r = await fetch(endpoint, { method: 'POST', headers: { Authorization: await vapidHeader(env, endpoint), TTL: '7200', Urgency: 'high', 'Content-Length': '0' } });
+  return r.status;
+}
+const page = (title, text, app) => new Response(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title><body style="font:17px system-ui;margin:0;display:grid;place-items:center;min-height:100vh;background:#f2f5ff;color:#0b1633;text-align:center;padding:24px"><div><h1 style="font-size:26px">${title}</h1><p>${text}</p><p><a href="${app}" style="display:inline-block;background:#2563eb;color:#fff;padding:12px 22px;border-radius:999px;text-decoration:none;font-weight:700">Revenir à Cap 2027</a></p></div>`, { headers: { 'content-type': 'text/html; charset=utf-8' } });
+
+// Jour local d'une date ISO : si elle porte un décalage (+01:00), on garde sa date ; si elle est en UTC, on la convertit au fuseau de la personne.
+function hday(iso, tz) {
+  if (typeof iso !== 'string' || iso.length < 10) return null;
+  if (/[+-]\d{2}:?\d{2}$/.test(iso)) return iso.slice(0, 10);
+  const d = new Date(iso); if (isNaN(d)) return null;
+  try { return new Intl.DateTimeFormat('en-CA', { timeZone: tz || 'Europe/Paris' }).format(d); } catch (e) { return iso.slice(0, 10); }
+}
+const SPORTS = { running: 'Course', running_treadmill: 'Course sur tapis', walking: 'Marche', hiking: 'Randonnée', biking: 'Vélo', biking_stationary: 'Vélo d’appartement', cycling: 'Vélo', swimming_pool: 'Natation', swimming_open_water: 'Natation', swimming: 'Natation', strength_training: 'Musculation', weightlifting: 'Musculation', yoga: 'Yoga', pilates: 'Pilates', dancing: 'Danse', football_american: 'Football américain', soccer: 'Foot', football: 'Foot', basketball: 'Basket', tennis: 'Tennis', badminton: 'Badminton', boxing: 'Boxe', martial_arts: 'Arts martiaux', rowing: 'Aviron', rowing_machine: 'Rameur', elliptical: 'Elliptique', stair_climbing: 'Escaliers', high_intensity_interval_training: 'HIIT', calisthenics: 'Renforcement', stretching: 'Étirements', skiing: 'Ski', snowboarding: 'Snowboard', skating: 'Patin', volleyball: 'Volley', handball: 'Hand', rugby: 'Rugby', golf: 'Golf', climbing: 'Escalade', rock_climbing: 'Escalade', other_workout: 'Séance de sport' };
+function sportName(t) {
+  const k = String(t || '').toLowerCase().replace(/^exercise_type_/, '').replace(/^hkworkoutactivitytype/, '').replace(/[^a-z_]/g, '');
+  return SPORTS[k] || (k ? k.charAt(0).toUpperCase() + k.slice(1).replace(/_/g, ' ') : 'Séance de sport');
+}
+
+export class Hub extends DurableObject {
+  constructor(ctx, env) {
+    super(ctx, env);
+    this.sql = ctx.storage.sql;
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS users (
+      id TEXT PRIMARY KEY, sub TEXT, tz TEXT, notif TEXT, day TEXT, lft INTEGER DEFAULT 0, sent TEXT,
+      strava TEXT, pseudo TEXT, pkey TEXT, color TEXT, wk TEXT, wpts INTEGER DEFAULT 0, total INTEGER DEFAULT 0,
+      streak INTEGER DEFAULT 0, upd INTEGER DEFAULT 0)`);
+    this.sql.exec('CREATE UNIQUE INDEX IF NOT EXISTS users_pkey ON users(pkey) WHERE pkey IS NOT NULL');
+    this.sql.exec('CREATE INDEX IF NOT EXISTS users_wk ON users(wk, wpts)');
+    this.sql.exec('CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT)');
+    for (const c of ['avatar TEXT', 'ypts INTEGER DEFAULT 0', 'yupd INTEGER DEFAULT 0', 'gdays INTEGER DEFAULT 0']) { try { this.sql.exec('ALTER TABLE users ADD COLUMN ' + c); } catch (e) {} }
+    this.sql.exec('CREATE INDEX IF NOT EXISTS users_y ON users(ypts)');
+    this.sql.exec('CREATE TABLE IF NOT EXISTS devices (id TEXT PRIMARY KEY, first INTEGER, last INTEGER)');
+    this.sql.exec('CREATE TABLE IF NOT EXISTS snap (wk TEXT, id TEXT, rank INTEGER, PRIMARY KEY (wk, id))');
+    this.sql.exec('CREATE TABLE IF NOT EXISTS champs (wk TEXT, pos INTEGER, id TEXT, pseudo TEXT, pts INTEGER, PRIMARY KEY (wk, pos))');
+    this.sql.exec('CREATE TABLE IF NOT EXISTS feed (ts INTEGER, a TEXT, b TEXT)');
+    this.sql.exec('CREATE TABLE IF NOT EXISTS hrec (id TEXT, kind TEXT, rid TEXT, day TEXT, val INTEGER, info TEXT, PRIMARY KEY (id, kind, rid))');
+    this.sql.exec('CREATE INDEX IF NOT EXISTS hrec_day ON hrec(id, day)');
+    this.sql.exec('CREATE TABLE IF NOT EXISTS xfer (code TEXT PRIMARY KEY, data TEXT, exp INTEGER)');
+    try { this.sql.exec('ALTER TABLE users ADD COLUMN hlast INTEGER DEFAULT 0'); } catch (e) {}
+    ctx.blockConcurrencyWhile(() => this.migrate());
+  }
+  async migrate() {
+    if (this.sql.exec("SELECT v FROM meta WHERE k='kv'").toArray().length || !this.env.KV) return;
+    const l = await this.env.KV.list({ prefix: 'u:' });
+    for (const k of l.keys) {
+      const u = await this.env.KV.get(k.name, 'json');
+      if (!u) continue;
+      this.sql.exec('INSERT OR IGNORE INTO users (id, sub, tz, notif, day, lft, sent, strava) VALUES (?,?,?,?,?,?,?,?)',
+        k.name.slice(2), u.sub ? u.sub.endpoint : null, u.tz || null, JSON.stringify(cleanNotif(u.notif)), u.day || null, u.left || 0, u.sent || null, u.strava ? JSON.stringify(u.strava) : null);
+    }
+    this.sql.exec("INSERT INTO meta VALUES ('kv','1')");
+  }
+  get(id) { return this.sql.exec('SELECT * FROM users WHERE id=?', id).toArray()[0] || null; }
+  ensure(id) { this.sql.exec('INSERT OR IGNORE INTO users (id, upd) VALUES (?, ?)', id, Date.now()); return this.get(id); }
+  tidy(id) { this.sql.exec('DELETE FROM users WHERE id=? AND sub IS NULL AND strava IS NULL AND pseudo IS NULL', id); }
+
+  async tick() {
+    const env = this.env;
+    for (const u of this.sql.exec('SELECT id, sub, tz, notif, day, lft, sent FROM users WHERE sub IS NOT NULL').toArray()) {
+      const n = cleanNotif(JSON.parse(u.notif || '{}')), now = localNow(u.tz);
+      let slot = '';
+      if (n.m && now.min >= toMin(n.mt) && now.min < toMin(n.mt) + 60) slot = 'm';
+      else if (n.s && now.min >= toMin(n.st) && now.min < toMin(n.st) + 90 && (u.day !== now.day || u.lft > 0)) slot = 's';
+      if (!slot || u.sent === now.day + slot) continue;
+      let st = 0;
+      try { st = await sendPush(env, u.sub); } catch (e) { st = 0; }
+      if (st === 404 || st === 410) { this.sql.exec('UPDATE users SET sub=NULL WHERE id=?', u.id); this.tidy(u.id); }
+      else if (st >= 200 && st < 300) this.sql.exec('UPDATE users SET sent=? WHERE id=?', now.day + slot, u.id);
+    }
+  }
+
+  async stravaToken(u) {
+    const env = this.env, s = JSON.parse(u.strava);
+    if (s.exp > Date.now() / 1000 + 120) return [s.access, s];
+    const r = await fetch('https://www.strava.com/oauth/token', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ client_id: env.STRAVA_ID, client_secret: env.STRAVA_SECRET, grant_type: 'refresh_token', refresh_token: s.refresh }) });
+    if (!r.ok) return [null, s];
+    const t = await r.json(), ns = { ...s, access: t.access_token, refresh: t.refresh_token, exp: t.expires_at };
+    this.sql.exec('UPDATE users SET strava=? WHERE id=?', JSON.stringify(ns), u.id);
+    return [t.access_token, ns];
+  }
+
+  yrank(id) {
+    const u = this.get(id);
+    if (!u || !u.pseudo || !(u.ypts > 0)) return null;
+    return this.sql.exec('SELECT COUNT(*) AS n FROM users WHERE pseudo IS NOT NULL AND ypts>0 AND (ypts>? OR (ypts=? AND yupd<?))', u.ypts, u.ypts, u.yupd).one().n + 1;
+  }
+  rollWeek() {
+    const wk = weekOf('Europe/Paris'), cur = (this.sql.exec("SELECT v FROM meta WHERE k='wk'").toArray()[0] || {}).v;
+    if (cur === wk) return wk;
+    if (cur) {
+      const top = this.sql.exec('SELECT id, pseudo, wpts FROM users WHERE wk=? AND pseudo IS NOT NULL AND wpts>0 ORDER BY wpts DESC, upd ASC LIMIT 3', cur).toArray();
+      top.forEach((t, i) => this.sql.exec('INSERT OR REPLACE INTO champs VALUES (?,?,?,?,?)', cur, i + 1, t.id, t.pseudo, t.wpts));
+    }
+    const rows = this.sql.exec('SELECT id FROM users WHERE pseudo IS NOT NULL AND ypts>0 ORDER BY ypts DESC, yupd ASC').toArray();
+    rows.forEach((r, i) => this.sql.exec('INSERT OR REPLACE INTO snap VALUES (?,?,?)', wk, r.id, i + 1));
+    this.sql.exec("INSERT OR REPLACE INTO meta VALUES ('wk', ?)", wk);
+    this.sql.exec('DELETE FROM snap WHERE wk < ?', wk);
+    this.sql.exec('DELETE FROM feed WHERE ts < ?', Date.now() - 14 * 86400000);
+    return wk;
+  }
+  board(id) {
+    const wk = this.rollWeek();
+    const last = (this.sql.exec('SELECT wk FROM champs ORDER BY wk DESC LIMIT 1').toArray()[0] || {}).wk;
+    const champs = last ? this.sql.exec('SELECT pos, id, pseudo, pts FROM champs WHERE wk=? ORDER BY pos', last).toArray() : [];
+    const champOf = {}; champs.forEach(c => { champOf[c.id] = c.pos; });
+    const wins = {}; this.sql.exec('SELECT id, COUNT(*) AS n FROM champs WHERE pos=1 GROUP BY id').toArray().forEach(r => { wins[r.id] = r.n; });
+    const snap = {}; this.sql.exec('SELECT id, rank FROM snap WHERE wk=?', wk).toArray().forEach(r => { snap[r.id] = r.rank; });
+    const rows = this.sql.exec('SELECT id, pseudo, color, avatar, ypts, wpts, wk, streak, gdays, hlast FROM users WHERE pseudo IS NOT NULL AND ypts>0 ORDER BY ypts DESC, yupd ASC LIMIT 50').toArray();
+    const view = (r, rank) => ({ r: rank, p: r.pseudo, c: r.color, a: r.avatar, pts: r.ypts, wpts: r.wk === wk ? r.wpts : 0, s: r.streak,
+      move: snap[r.id] ? snap[r.id] - rank : 0, isnew: !snap[r.id], crown: r.streak >= 7, champ: champOf[r.id] === 1, wins: wins[r.id] || 0, v: (r.hlast || 0) > Date.now() - 3 * 86400000, me: r.id === id });
+    const list = rows.map((r, i) => view(r, i + 1));
+    let me = null;
+    const u = id ? this.get(id) : null;
+    if (u && u.pseudo) {
+      const rank = this.yrank(id);
+      const players = this.sql.exec('SELECT COUNT(*) AS n FROM users WHERE pseudo IS NOT NULL AND ypts>0').one().n;
+      const above = u.ypts > 0 ? this.sql.exec('SELECT pseudo, ypts FROM users WHERE pseudo IS NOT NULL AND ypts>? ORDER BY ypts ASC LIMIT 1', u.ypts).toArray()[0] : null;
+      const awards = this.sql.exec('SELECT wk, pos FROM champs WHERE id=?', id).toArray().map(c => ({ wk: c.wk, pos: c.pos, bonus: [0, 100, 60, 30][c.pos] }));
+      me = { ...view(u, rank || 0), r: rank || 0, players, next: above ? { p: above.pseudo, gap: above.ypts - u.ypts + 1 } : null, awards };
+    }
+    const feed = this.sql.exec('SELECT ts, a, b FROM feed ORDER BY ts DESC LIMIT 6').toArray();
+    return { season: SEASON.label, wk, list, me, feed, champs: champs.map(c => ({ pos: c.pos, p: c.pseudo, pts: c.pts })) };
+  }
+
+  ingest(id, b) {
+    const u = this.ensure(id), tz = (b && typeof b.timezone === 'string' && b.timezone !== 'UTC' ? b.timezone : null) || u.tz || 'Europe/Paris';
+    const put = (kind, rid, day, val, info) => { if (day && rid) this.sql.exec('INSERT OR REPLACE INTO hrec VALUES (?,?,?,?,?,?)', id, kind, String(rid).slice(0, 120), day, Math.max(0, Math.round(val || 0)), info ? JSON.stringify(info).slice(0, 400) : null); };
+    let n = 0;
+    const num = v => { const x = parseFloat(String(v == null ? '' : v).replace(/[\s\u202f\u00a0]/g, '').replace(',', '.')); return isFinite(x) && x >= 0 ? x : null; };
+    if (b.pas !== undefined || b.sport !== undefined || b.sommeil !== undefined) {
+      // Format du Raccourci iPhone : {"pas": 8123, "sport": 32, "sommeil": 7.5}, totaux du jour déjà calculés par Apple Santé.
+      let day; try { day = new Intl.DateTimeFormat('en-CA', { timeZone: tz }).format(new Date()); } catch (e) { day = new Date().toISOString().slice(0, 10); }
+      const pas = num(b.pas), sport = num(b.sport), som = num(b.sommeil);
+      if (pas !== null) { put('steps', 'ios-' + day, day, Math.min(pas, 100000)); n++; }
+      if (sport !== null && sport >= 5) { put('ex', 'ios-' + day, day, Math.min(sport, 600), { n: 'Sport (Apple Santé)' }); n++; }
+      if (som !== null && som > 0) { put('sleep', 'ios-' + day, day, Math.min(som > 24 ? som : som * 60, 24 * 60)); n++; }
+    }
+    for (const r of Array.isArray(b.steps) ? b.steps.slice(0, 20000) : []) { put('steps', (r.metadata && r.metadata.id) || r.start_time, hday(r.start_time, tz), Math.min(+r.count || 0, 100000)); n++; }
+    for (const r of Array.isArray(b.sleep) ? b.sleep.slice(0, 200) : []) {
+      let sec = +r.duration_seconds || 0;
+      if (Array.isArray(r.stages)) { const aw = r.stages.filter(x => /awake|out_of_bed/i.test(String(x.stage))).reduce((a, x) => a + (+x.duration_seconds || 0), 0); if (aw < sec) sec -= aw; }
+      put('sleep', (r.metadata && r.metadata.id) || r.session_end_time, hday(r.session_end_time, tz), Math.min(sec / 60, 24 * 60)); n++;
+    }
+    for (const r of Array.isArray(b.exercise) ? b.exercise.slice(0, 500) : []) {
+      const min = Math.round((+r.duration_seconds || 0) / 60);
+      if (min < 5) continue;
+      put('ex', (r.metadata && r.metadata.id) || r.start_time, hday(r.start_time, tz), min, { n: sportName(r.type), t: String(r.start_time || '').slice(11, 16), km: r.distance_meters ? Math.round(r.distance_meters / 100) / 10 : undefined }); n++;
+    }
+    for (const d of Array.isArray(b.deleted) ? b.deleted.slice(0, 2000) : []) {
+      const kind = d.type === 'exercise' ? 'ex' : d.type;
+      if (['steps', 'sleep', 'ex'].includes(kind) && d.id) this.sql.exec('DELETE FROM hrec WHERE id=? AND kind=? AND rid=?', id, kind, String(d.id));
+    }
+    this.sql.exec('UPDATE users SET hlast=? WHERE id=?', Date.now(), id);
+    this.sql.exec('DELETE FROM hrec WHERE id=? AND day < ?', id, new Date(Date.now() - 60 * 86400000).toISOString().slice(0, 10));
+    return n;
+  }
+  hdays(id, from) {
+    const out = {};
+    for (const r of this.sql.exec('SELECT kind, rid, day, val, info FROM hrec WHERE id=? AND day>=? ORDER BY day', id, from).toArray()) {
+      const d = out[r.day] || (out[r.day] = { steps: 0, sleep: 0, ex: [] });
+      if (r.kind === 'steps') d.steps += r.val;
+      else if (r.kind === 'sleep') d.sleep += r.val;
+      else if (r.kind === 'ex') d.ex.push({ id: r.rid, min: r.val, ...(r.info ? JSON.parse(r.info) : {}) });
+    }
+    return out;
+  }
+
+  async fetch(req) {
+    const env = this.env, url = new URL(req.url), path = url.pathname;
+    const hm = path.match(/^\/h\/([a-z0-9]{16,40})$/);
+    if (hm) {
+      if (req.method !== 'POST') return page('Adresse Cap 2027', 'Cette adresse se colle dans l’appli passerelle (HC Webhook ou Health Webhook), pas dans le navigateur.', env.APP_URL);
+      const len = +(req.headers.get('content-length') || 0);
+      if (len > 8 * 1024 * 1024) return json({ error: 'trop gros' }, 413);
+      let b; try { b = await req.json(); } catch (e) { return json({ error: 'json' }, 400); }
+      return json({ ok: true, records: this.ingest(hm[1], b || {}) });
+    }
+    if (path === '/xfer' && req.method === 'POST') {
+      const t = await req.text();
+      if (t.length > 1500000) return json({ error: 'trop gros' }, 413);
+      this.sql.exec('DELETE FROM xfer WHERE exp < ?', Date.now());
+      let code; do { code = String(100000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 900000)); } while (this.sql.exec('SELECT code FROM xfer WHERE code=?', code).toArray().length);
+      this.sql.exec('INSERT INTO xfer VALUES (?,?,?)', code, t, Date.now() + 24 * 3600000);
+      return json({ ok: true, code });
+    }
+    if (path === '/xfer') {
+      const code = url.searchParams.get('c') || '';
+      const r = this.sql.exec('SELECT data FROM xfer WHERE code=? AND exp > ?', code, Date.now()).toArray()[0];
+      if (!r) return json({ error: 'code' }, 404);
+      this.sql.exec('DELETE FROM xfer WHERE code=?', code);
+      return new Response(r.data, { headers: { 'content-type': 'application/json', 'access-control-allow-origin': '*' } });
+    }
+    if (path === '/apk') {
+      const k = 'apk_dl', cur = this.sql.exec('SELECT v FROM meta WHERE k=?', k).toArray()[0];
+      this.sql.exec('INSERT OR REPLACE INTO meta VALUES (?,?)', k, String((cur ? +cur.v : 0) + 1));
+      return Response.redirect((env.APP_URL || 'https://don-t-give-up.github.io/cap-2027/') + 'cap2027.apk', 302);
+    }
+    if (path === '/health') {
+      const id = url.searchParams.get('id');
+      if (!okId(id)) return json({ error: 'id' }, 400);
+      const u = this.get(id), from = /^\d{4}-\d{2}-\d{2}$/.test(url.searchParams.get('from') || '') ? url.searchParams.get('from') : new Date(Date.now() - 14 * 86400000).toISOString().slice(0, 10);
+      return json({ last: u ? u.hlast || 0 : 0, days: u ? this.hdays(id, from) : {} });
+    }
+    const strava = !!(env.STRAVA_ID && env.STRAVA_SECRET);
+    if (path === '/tick' && req.headers.get('x-cron') === '1') { await this.tick(); return json({ ok: true }); }
+    if (path === '/cfg') return json({ push: true, strava, board: true, key: env.VAPID_PUB });
+    if (path === '/stats') {
+      if (!env.STATS_KEY || url.searchParams.get('k') !== env.STATS_KEY) return json({ error: 'clé' }, 403);
+      const now = Date.now(), c = (q, ...a) => this.sql.exec(q, ...a).one().n;
+      const days = this.sql.exec("SELECT date(first/1000,'unixepoch') AS d, COUNT(*) AS n FROM devices WHERE first > ? GROUP BY d ORDER BY d", now - 30 * 86400000).toArray();
+      return json({
+        installations: c('SELECT COUNT(*) AS n FROM devices'),
+        actifs_24h: c('SELECT COUNT(*) AS n FROM devices WHERE last > ?', now - 86400000),
+        actifs_7j: c('SELECT COUNT(*) AS n FROM devices WHERE last > ?', now - 7 * 86400000),
+        actifs_30j: c('SELECT COUNT(*) AS n FROM devices WHERE last > ?', now - 30 * 86400000),
+        pseudos: c('SELECT COUNT(*) AS n FROM users WHERE pseudo IS NOT NULL'),
+        rappels_actifs: c('SELECT COUNT(*) AS n FROM users WHERE sub IS NOT NULL'),
+        appli_android_telechargee: +((this.sql.exec("SELECT v FROM meta WHERE k='apk_dl'").toArray()[0] || {}).v || 0),
+        sante_reliee: c('SELECT COUNT(*) AS n FROM users WHERE hlast > ?', now - 7 * 86400000),
+        nouveaux_par_jour: days,
+      });
+    }
+
+    if (req.method === 'POST') {
+      let b; try { b = await req.json(); } catch (e) { return json({ error: 'json' }, 400); }
+      if (!okId(b.id)) return json({ error: 'id' }, 400);
+      const id = b.id;
+
+      if (path === '/sub' || path === '/state') {
+        if (path === '/state' && !this.get(id)) return json({ ok: true });
+        this.ensure(id);
+        if (path === '/sub') {
+          const s = b.sub;
+          if (!s || typeof s.endpoint !== 'string' || !s.endpoint.startsWith('https://') || s.endpoint.length > 1000) return json({ error: 'sub' }, 400);
+          this.sql.exec('UPDATE users SET sub=? WHERE id=?', s.endpoint, id);
+        }
+        if (typeof b.tz === 'string' && b.tz.length < 60) this.sql.exec('UPDATE users SET tz=? WHERE id=?', b.tz, id);
+        if (b.notif) this.sql.exec('UPDATE users SET notif=? WHERE id=?', JSON.stringify(cleanNotif(b.notif)), id);
+        if (typeof b.day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(b.day)) this.sql.exec('UPDATE users SET day=?, lft=? WHERE id=?', b.day, Math.max(0, Math.min(999, +b.left || 0)), id);
+        let test;
+        if (path === '/sub' && b.test) { try { test = await sendPush(env, b.sub.endpoint); } catch (e) { test = 0; } }
+        return json({ ok: true, test });
+      }
+      if (path === '/ping') {
+        this.sql.exec('INSERT INTO devices (id, first, last) VALUES (?, ?, ?) ON CONFLICT(id) DO UPDATE SET last=excluded.last', id, Date.now(), Date.now());
+        return json({ ok: true });
+      }
+      if (path === '/unsub') { this.sql.exec('UPDATE users SET sub=NULL WHERE id=?', id); this.tidy(id); return json({ ok: true }); }
+
+      if (path === '/pseudo') {
+        if (b.pseudo === null) { this.sql.exec('UPDATE users SET pseudo=NULL, pkey=NULL WHERE id=?', id); this.tidy(id); return json({ ok: true }); }
+        const c = cleanPseudo(b.pseudo);
+        if (c.err) return json({ error: c.err }, 400);
+        const taken = this.sql.exec('SELECT id FROM users WHERE pkey=? AND id<>?', c.key, id).toArray().length;
+        if (taken) return json({ error: 'Ce pseudo est déjà pris. Essaie une variante.' }, 409);
+        this.ensure(id);
+        const color = COLORS.includes(b.color) ? b.color : COLORS[0];
+        const wins = this.sql.exec('SELECT COUNT(*) AS n FROM champs WHERE id=? AND pos=1', id).one().n;
+        let avatar = null;
+        if (typeof b.avatar === 'string' && /^(\d{1,2}\.){10,13}\d{1,2}$/.test(b.avatar)) {
+          const parts = b.avatar.split('.').map(Number);
+          if (parts[10] >= 8 && !wins) parts[10] = parts[10] % 8;
+          avatar = parts.join('.');
+        }
+        this.sql.exec('UPDATE users SET pseudo=?, pkey=?, color=?, avatar=? WHERE id=?', c.p, c.key, color, avatar, id);
+        return json({ ok: true, pseudo: c.p });
+      }
+      if (path === '/score') {
+        const u = this.get(id);
+        if (!u || !u.pseudo) return json({ ok: true });
+        const wk = weekOf(u.tz || (typeof b.tz === 'string' ? b.tz : 'Europe/Paris'));
+        const wpts = b.wk === wk ? Math.max(0, Math.min(2500, Math.round(+b.wpts || 0))) : 0;
+        const total = Math.max(0, Math.min(1e6, Math.round(+b.total || 0))), streak = Math.max(0, Math.min(3650, Math.round(+b.streak || 0)));
+        const upd = (u.wk !== wk || u.wpts !== wpts) ? Date.now() : u.upd;
+        const ypts = Math.max(0, Math.min(150000, Math.round(+b.ypts || 0))), gdays = Math.max(0, Math.min(7, Math.round(+b.gdays || 0)));
+        this.rollWeek();
+        const before = this.yrank(id);
+        const passed = before ? this.sql.exec('SELECT pseudo, ypts FROM users WHERE pseudo IS NOT NULL AND id<>? AND ypts>=? AND ypts<? ORDER BY ypts DESC LIMIT 1', id, u.ypts, ypts).toArray()[0] : null;
+        const yupd = ypts !== u.ypts ? Date.now() : u.yupd;
+        this.sql.exec('UPDATE users SET wk=?, wpts=?, total=?, streak=?, upd=?, ypts=?, yupd=?, gdays=? WHERE id=?', wk, wpts, total, streak, upd, ypts, yupd, gdays, id);
+        if (passed && ypts > passed.ypts) {
+          const recent = this.sql.exec('SELECT COUNT(*) AS n FROM feed WHERE a=? AND b=? AND ts>?', u.pseudo, passed.pseudo, Date.now() - 6 * 3600000).one().n;
+          if (!recent) this.sql.exec('INSERT INTO feed VALUES (?,?,?)', Date.now(), u.pseudo, passed.pseudo);
+        }
+        return json({ ok: true });
+      }
+      if (path === '/strava/off') {
+        const u = this.get(id);
+        if (u && u.strava) {
+          try { await fetch('https://www.strava.com/oauth/deauthorize', { method: 'POST', headers: { Authorization: 'Bearer ' + JSON.parse(u.strava).access } }); } catch (e) {}
+          this.sql.exec('UPDATE users SET strava=NULL WHERE id=?', id); this.tidy(id);
+        }
+        return json({ ok: true });
+      }
+      return json({ error: 'route' }, 404);
+    }
+
+    if (path === '/board') { const id = url.searchParams.get('id'); return json(this.board(okId(id) ? id : null)); }
+
+    if (path === '/strava/start') {
+      const id = url.searchParams.get('id');
+      if (!strava) return page('Strava pas encore prêt', 'La connexion à Strava sera bientôt disponible.', env.APP_URL);
+      if (!okId(id)) return page('Lien invalide', 'Ouvre ce lien depuis l’appli Cap 2027.', env.APP_URL);
+      const q = new URLSearchParams({ client_id: env.STRAVA_ID, response_type: 'code', redirect_uri: url.origin + '/strava/cb', approval_prompt: 'auto', scope: 'activity:read', state: id });
+      return Response.redirect('https://www.strava.com/oauth/mobile/authorize?' + q, 302);
+    }
+    if (path === '/strava/cb') {
+      const id = url.searchParams.get('state'), code = url.searchParams.get('code');
+      if (!strava || !okId(id) || !code) return page('Connexion annulée', 'Strava n’a pas été relié.', env.APP_URL);
+      if (!(url.searchParams.get('scope') || '').includes('activity:read')) return page('Autorisation manquante', 'Coche « voir tes activités » pour que Cap 2027 puisse les compter.', env.APP_URL);
+      const r = await fetch('https://www.strava.com/oauth/token', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ client_id: env.STRAVA_ID, client_secret: env.STRAVA_SECRET, code, grant_type: 'authorization_code' }) });
+      if (!r.ok) return page('Connexion impossible', 'Strava a refusé la connexion. Réessaie depuis l’appli.', env.APP_URL);
+      const t = await r.json();
+      this.ensure(id);
+      this.sql.exec('UPDATE users SET strava=? WHERE id=?', JSON.stringify({ access: t.access_token, refresh: t.refresh_token, exp: t.expires_at, since: Math.floor(Date.now() / 1000) - 3 * 86400 }), id);
+      return Response.redirect(env.APP_URL + '?strava=ok#reglages', 302);
+    }
+    if (path === '/strava/acts') {
+      const id = url.searchParams.get('id');
+      if (!okId(id)) return json({ error: 'id' }, 400);
+      const u = this.get(id);
+      if (!u || !u.strava || !strava) return json({ linked: false, acts: [] });
+      const [tok, s] = await this.stravaToken(u);
+      if (!tok) { this.sql.exec('UPDATE users SET strava=NULL WHERE id=?', id); return json({ linked: false, acts: [] }); }
+      const r = await fetch(`https://www.strava.com/api/v3/athlete/activities?after=${s.since}&per_page=50`, { headers: { Authorization: 'Bearer ' + tok } });
+      if (r.status === 401) return json({ linked: false, acts: [] });
+      if (!r.ok) return json({ linked: true, acts: [] });
+      const acts = (await r.json()).map(a => ({ id: String(a.id), name: String(a.name || a.sport_type || 'Séance').slice(0, 80), type: a.sport_type || a.type || '', min: Math.round((a.moving_time || 0) / 60), date: String(a.start_date_local || '').slice(0, 10), time: String(a.start_date_local || '').slice(11, 16) }));
+      return json({ linked: true, acts });
+    }
+    return json({ name: 'Cap 2027' });
+  }
+}
+
+const hub = env => env.HUB.get(env.HUB.idFromName('main'));
+export default {
+  async fetch(req, env) {
+    if (req.method === 'OPTIONS') return new Response(null, { headers: CORS });
+    if (new URL(req.url).pathname === '/tick') return json({ error: 'route' }, 404);
+    const h = new Headers(req.headers); h.delete('x-cron');
+    try { return await hub(env).fetch(new Request(req, { headers: h })); }
+    catch (e) { return json({ error: 'Service indisponible', detail: String(e && e.message || e).slice(0, 200) }, 503); }
+  },
+  async scheduled(ev, env, ctx) {
+    ctx.waitUntil(hub(env).fetch('https://hub/tick', { method: 'POST', headers: { 'x-cron': '1' } }));
+  },
+};

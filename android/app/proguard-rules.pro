@@ -1,0 +1,2 @@
+-keepclassmembers class app.cap2027.Bridge { @android.webkit.JavascriptInterface <methods>; }
+-keepattributes JavascriptInterface
