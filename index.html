@@ -1752,7 +1752,7 @@ const myAv=()=>avParse(prof.avatar)?prof.avatar:avRandom(DEV);
 const isChamp=()=>!!(BOARD&&BOARD.me&&BOARD.me.wins>0);
 const SEASON_FROM='2026-12-01';
 const phURL=a=>/^ph:[a-z0-9]{20}$/.test(a||'')?API+'/p/'+a.slice(3)+'.jpg':(/^data:image\/jpeg/.test(a||'')?a:'');
-const avatar=(p,c,sz=36,a,crown)=>`<span class="av" style="background:${avParse(a)||phURL(a)?'transparent':esc(c||'#2563eb')};width:${sz}px;height:${sz}px;font-size:${Math.round(sz*.5)}px">${phURL(a)?`<img src="${esc(phURL(a))}" alt="" loading="lazy" width="${sz}" height="${sz}">`:avParse(a)?avSVG(a,sz):esc((p||'?').trim().charAt(0).toUpperCase())}${crown?'<i class="crw" aria-label="Couronne">👑</i>':''}</span>`;
+const avatar=(p,c,sz=36,a,crown)=>`<span class="av" style="background:${phURL(a)?'transparent':esc(c||'#2563eb')};width:${sz}px;height:${sz}px;font-size:${Math.round(sz*.5)}px">${phURL(a)?`<img src="${esc(phURL(a))}" alt="" loading="lazy" width="${sz}" height="${sz}">`:esc((p||'?').trim().charAt(0).toUpperCase())}${crown?'<i class="crw" aria-label="Couronne">👑</i>':''}</span>`;
 function weekPts(S,w){w=w||weekStart(today());let t=0;for(let i=0;i<7;i++)t+=S.by.get(addDays(w,i))||0;return t}
 function goalDays(S,w){w=w||weekStart(today());let n=0;for(let i=0;i<7;i++)if((S.by.get(addDays(w,i))||0)>=S.goal)n++;return n}
 function seasonPts(S){let t=0;for(const[d,v]of S.by)if(d>=SEASON_FROM)t+=v;return t}
@@ -1760,9 +1760,10 @@ function photoPanel(){
  const has=!!prof.photo;
  return `<div class="ave"><div class="avp">${has?`<img class="avph" src="${esc(prof.photo)}" alt="Ma photo" width="112" height="112">`:`<span class="avph none">📷</span>`}
   <div class="avpb"><label class="go2 phb">${has?'Changer de photo':'Prendre ou choisir une photo'}<input type="file" id="ph-in" accept="image/*" hidden></label>${has?'<button type="button" class="linkb" id="ph-del">Supprimer ma photo</button>':''}</div></div>
-  <p class="note" style="margin:0">Mets une photo de toi, de face, bien éclairée. Elle est visible par tous les joueurs dans le classement : pas de photo de quelqu’un d’autre.</p></div>`;
+  <p class="note" style="margin:0">Ta photo de profil : toi, ton animal, un paysage, ce que tu aimes. Elle est visible par tous les joueurs dans le classement : pas de photo de quelqu’un d’autre. Sans photo, c’est la première lettre de ton pseudo qui s’affiche.</p></div>`;
 }
 function avEditor(){
+ return photoPanel();
  const mode=prof.avMode==='photo'?'photo':'draw';
  return `<div class="avmode" role="tablist"><button type="button" data-avm="photo" aria-selected="${mode==='photo'}">📷 Ma photo</button><button type="button" data-avm="draw" aria-selected="${mode==='draw'}">🧑 Avatar 3D</button></div>`+(mode==='photo'?photoPanel():drawEditor());
 }
@@ -1864,7 +1865,7 @@ function boardHTML(){
  const champ=ch.length?`<div class="champs"><b>Champions de la semaine dernière</b><div class="pod">${ch.map(c=>`<div class="p${c.pos}"><span>${['','🥇','🥈','🥉'][c.pos]}</span><b>${esc(c.p)}</b><small>${c.pts} pts · +${[0,100,60,30][c.pos]} à dépenser</small></div>`).join('')}</div></div>`:'';
  const feed=(BOARD.feed||[]).length?`<h2>Ça bouge <small>qui double qui</small></h2><div class="board">${BOARD.feed.map(f=>`<div class="brow"><span class="mv up">▲</span><span class="nm"><b>${esc(f.a)}</b> vient de doubler <b>${esc(f.b)}</b><small>${ago(f.ts)}</small></span></div>`).join('')}</div>`:'';
  return head+champ+`<div class="board">${h}${tip?`<p class="bnote">${tip}</p>`:''}</div>
- <p class="note">Le 1er de chaque semaine devient <b>Champion de la semaine</b> : titre 🏆, fonds d’avatar légendaires débloqués et +100 points à dépenser (+60 et +30 pour les 2e et 3e). 7 jours de série = couronne 👑 sur ton avatar.</p>`+feed;
+ <p class="note">Le 1er de chaque semaine devient <b>Champion de la semaine</b> : titre 🏆 et +100 points à dépenser (+60 et +30 pour les 2e et 3e). 7 jours de série = couronne 👑 sur ta photo.</p>`+feed;
 }
 function ago(ts){const m=Math.round((Date.now()-ts)/60000);return m<60?`il y a ${Math.max(1,m)} min`:m<1440?`il y a ${Math.round(m/60)} h`:`il y a ${Math.round(m/1440)} j`}
 function rankCard(){
