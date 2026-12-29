@@ -58,7 +58,24 @@ object Reminders {
         val open = st.optJSONObject("open")?.optJSONArray(today.toString())
         val left = (0 until (open?.length() ?: 0)).map { open!!.optString(it) }
         val title: String; val body: String
-        if (slot == "m" && today.dayOfWeek == DayOfWeek.MONDAY) {
+        // Résolutions : on prévient quand l'appli se fissure, et le soir si aucune n'a été tenue (même règle que dans l'appli).
+        val crk = CapWidget.crackLevel(st, today.toString())
+        val rn = st.optJSONArray("rnames")?.let { a -> (0 until a.length()).map { a.optString(it) } } ?: emptyList()
+        val rlist = if (rn.isNotEmpty()) " : " + rn.take(2).joinToString(", ") + (if (rn.size > 2) "…" else "") + "." else "."
+        val heldToday = st.optString("rlast") == today.toString()
+        if (crk >= 4) {
+            title = "💔 Ton appli a craqué"
+            body = "Ça fait plusieurs jours sans tes résolutions. Ouvre Cap 2027 et tiens-en une aujourd’hui pour la réparer$rlist"
+        } else if (crk == 3) {
+            title = "⚠️ Ton appli va craquer !"
+            body = "3 jours sans tes résolutions. Tiens-en une aujourd’hui avant qu’elle casse$rlist"
+        } else if (crk >= 1) {
+            title = "⚠️ Ton appli se fissure"
+            body = (if (crk == 1) "Aucune résolution tenue hier." else "2 jours sans tes résolutions.") + " Répare-la en tenant une résolution aujourd’hui$rlist"
+        } else if (slot == "s" && st.optInt("rn", 0) > 0 && !heldToday && rn.isNotEmpty()) {
+            title = "Tes résolutions t’attendent"
+            body = "Tu n’as pas encore tenu tes résolutions aujourd’hui (" + rn.take(2).joinToString(", ") + "). Sinon, demain, ton appli se fissure."
+        } else if (slot == "m" && today.dayOfWeek == DayOfWeek.MONDAY) {
             title = "Nouvelle semaine" + (if (name.isNotEmpty()) ", $name" else "") + " !"
             body = "Ouvre Cap 2027 pour voir le bilan de ta semaine et ta place au classement. Ne lâche rien."
         } else if (slot == "m") {

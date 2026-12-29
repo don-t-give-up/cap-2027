@@ -64,7 +64,7 @@ class CapWidget : AppWidgetProvider() {
         }
 
         /** 0 : intacte ; 1, 2 : fissures ; 3 : va craquer ; 4 : a craqué. Même règle que dans l'appli. */
-        private fun crackLevel(st: JSONObject?, today: String): Int {
+        fun crackLevel(st: JSONObject?, today: String): Int {
             if (st == null || st.optInt("rn", 0) == 0) return 0
             if (st.optBoolean("rauto", false)) return if (st.optString("day") == today) st.optInt("crk", 0) else 0
             val t = LocalDate.parse(today)
