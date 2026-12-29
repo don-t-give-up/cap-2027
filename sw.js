@@ -1,5 +1,5 @@
 // Cap 2027 service worker: works offline and sends the morning and evening reminders.
-const CACHE = 'cap2027-v25';
+const CACHE = 'cap2027-v26';
 const FILES = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './icon-maskable.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
@@ -44,6 +44,28 @@ function readKV(key, fallback) {
     };
   });
 }
+// Résolutions : même règle que dans l'appli. Un jour sans en tenir aucune, l'appli se fissure ; au bout de 4, elle craque.
+const addDays = (s, n) => { const [y, m, d] = s.split('-').map(Number); return ymd(new Date(y, m - 1, d + n)); };
+function rHeld(r, d, today) {
+  if (d < (r.start || today)) return false;
+  const v = (r.log || {})[d];
+  if (r.k === 'qte') return (+v || 0) >= r.n;
+  if (r.k === 'arret') return d < today && !(r.rel || {})[d];
+  return !!v;
+}
+function crackOf(prof, d) {
+  const L = prof.resos || [];
+  if (!L.length) return { lvl: 0, today: false, n: 0 };
+  const held = L.some(r => r.k !== 'arret' && rHeld(r, d, d));
+  if (held) return { lvl: 0, today: true, n: L.length };
+  const st = L.map(r => r.start || d).sort()[0];
+  let miss = 0;
+  for (let x = addDays(d, -1), i = 0; i < 10 && x >= st && !L.some(r => rHeld(r, x, d)); i++) { miss++; x = addDays(x, -1); }
+  return { lvl: Math.min(4, miss), today: false, n: L.length, names: L.filter(r => r.k !== 'arret').map(r => r.t) };
+}
+async function badge(lvl) {
+  try { if (lvl > 0) await self.navigator.setAppBadge(lvl); else await self.navigator.clearAppBadge(); } catch (e) {}
+}
 const toMin = s => { const [h, m] = String(s || '').split(':').map(Number); return (h || 0) * 60 + (m || 0); };
 async function remind(push) {
   const now = new Date(), d = ymd(now), nm = now.getHours() * 60 + now.getMinutes();
@@ -59,7 +81,22 @@ async function remind(push) {
   const open = tasks.filter(t => occurs(t, d) && !(rec(t) ? t.log && t.log[d] : t.done));
   const late = tasks.filter(t => !rec(t) && !t.done && t.due && t.due < d);
   let title, body;
-  if (slot === 'm' && now.getDay() === 1) {
+  const ck = crackOf(prof, d);
+  await badge(ck.lvl);
+  const nm1 = ck.names && ck.names.length ? ck.names.slice(0, 2).join(', ') + (ck.names.length > 2 ? '…' : '') : '';
+  if (ck.lvl >= 4) {
+    title = '💔 Ton appli a craqué';
+    body = 'Ça fait plusieurs jours sans tes résolutions. Ouvre Cap 2027 et tiens-en une aujourd’hui pour la réparer' + (nm1 ? ' : ' + nm1 + '.' : '.');
+  } else if (ck.lvl === 3) {
+    title = '⚠️ Ton appli va craquer !';
+    body = '3 jours sans tes résolutions. Tiens-en une aujourd’hui avant qu’elle casse' + (nm1 ? ' : ' + nm1 + '.' : '.');
+  } else if (ck.lvl >= 1) {
+    title = '⚠️ Ton appli se fissure';
+    body = (ck.lvl === 1 ? 'Aucune résolution tenue hier.' : '2 jours sans tes résolutions.') + ' Répare-la en tenant une résolution aujourd’hui' + (nm1 ? ' : ' + nm1 + '.' : '.');
+  } else if (slot === 's' && ck.n && !ck.today && nm1) {
+    title = 'Tes résolutions t’attendent';
+    body = 'Tu n’as pas encore tenu tes résolutions aujourd’hui (' + nm1 + '). Sinon, demain, ton appli se fissure.';
+  } else if (slot === 'm' && now.getDay() === 1) {
     title = 'Nouvelle semaine' + (prof.name ? ', ' + prof.name : '') + ' !';
     body = 'Ouvre Cap 2027 pour voir le bilan de ta semaine et ta place au classement. Ne lâche rien.';
   } else if (slot === 'm') {
