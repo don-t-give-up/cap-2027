@@ -1439,10 +1439,15 @@ window.capNative=m=>{
 };
 window.capNativeResume=()=>{nativeHealth();render()};
 let natLast='';
+/* Pour le widget : il calcule lui-même, jour après jour, si l'appli se fissure, même quand on ne l'ouvre pas. */
+function resoNat(){const L=prof.resos||[];if(!L.length)return {rn:0};
+ const d=today(),st=L.map(rStart).sort()[0];let rlast='';
+ for(let x=d,i=0;i<400&&x>=st;i++,x=addDays(x,-1))if(L.some(r=>rHeld(r,x))){rlast=x;break}
+ return {rn:L.length,rlast,rstart:st,rauto:L.some(r=>r.k==='arret'),crk:appCrack()}}
 function nativeState(S){
  if(!NATIVE)return;const open={},d0=today();
  for(let i=0;i<7;i++){const d=addDays(d0,i);const l=[...tasks.values()].filter(t=>occurs(t,d)&&!doneOn(t,d)).map(t=>t.title);if(i===0)l.push(...overdue().map(t=>t.title));if(l.length)open[d]=l.slice(0,10)}
- const n=prof.notif||{},j=JSON.stringify({name:prof.name||'',m:n.m!==false,mt:n.mt||'08:30',s:n.s!==false,st:n.st||'20:30',open,day:d0,pts:S?S.todayXP:0,goal:prof.goal||40,streak:S?S.streak:0});
+ const n=prof.notif||{},j=JSON.stringify({name:prof.name||'',m:n.m!==false,mt:n.mt||'08:30',s:n.s!==false,st:n.st||'20:30',open,day:d0,pts:S?S.todayXP:0,goal:prof.goal||40,streak:S?S.streak:0,...resoNat()});
  if(j!==natLast){natLast=j;try{NATIVE.state(j)}catch(e){}}
 }
 async function makeXfer(){
