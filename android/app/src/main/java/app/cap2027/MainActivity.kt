@@ -40,8 +40,27 @@ class MainActivity : ComponentActivity() {
         js("notif", JSONObject().put("ok", ok))
         Reminders.schedule(this)
     }
-    private val pickFile = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+    private var photoUri: Uri? = null
+    private val pickFile = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { res ->
+        val data = res.data?.data
+        val uri = if (res.resultCode == RESULT_OK) (data ?: photoUri?.takeIf { (java.io.File(cacheDir, "share/photo.jpg").length()) > 0 }) else null
         fileCallback?.onReceiveValue(if (uri != null) arrayOf(uri) else null); fileCallback = null
+    }
+
+    /** Choix d'une photo : galerie, fichiers, ou appareil photo (sans autorisation CAMERA). */
+    private fun chooseFile(images: Boolean) {
+        val get = Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType(if (images) "image/*" else "*/*")
+        val extra = mutableListOf<Intent>()
+        if (images) runCatching {
+            val f = java.io.File(cacheDir, "share").apply { mkdirs() }.let { java.io.File(it, "photo.jpg") }
+            f.delete()
+            photoUri = androidx.core.content.FileProvider.getUriForFile(this, "app.cap2027.files", f)
+            extra += Intent(android.provider.MediaStore.ACTION_IMAGE_CAPTURE).putExtra(android.provider.MediaStore.EXTRA_OUTPUT, photoUri)
+                .addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        val chooser = Intent.createChooser(get, if (images) "Ma photo" else "Choisir un fichier")
+        if (extra.isNotEmpty()) chooser.putExtra(Intent.EXTRA_INITIAL_INTENTS, extra.toTypedArray())
+        pickFile.launch(chooser)
     }
     private val createFile = registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         val text = pendingSave; pendingSave = null
@@ -103,7 +122,8 @@ class MainActivity : ComponentActivity() {
         web.webChromeClient = object : WebChromeClient() {
             override fun onShowFileChooser(v: WebView, cb: ValueCallback<Array<Uri>>, p: FileChooserParams): Boolean {
                 fileCallback?.onReceiveValue(null); fileCallback = cb
-                runCatching { pickFile.launch("*/*") }.onFailure { fileCallback = null; return false }
+                val images = p.acceptTypes.any { it.startsWith("image") }
+                runCatching { chooseFile(images) }.onFailure { fileCallback = null; return false }
                 return true
             }
         }
@@ -115,6 +135,7 @@ class MainActivity : ComponentActivity() {
         val start = intent?.data?.takeIf { it.host == "don-t-give-up.github.io" }?.toString()
         if (savedInstanceState != null) web.restoreState(savedInstanceState) else web.loadUrl(start ?: "$APP_URL?app=android")
         Reminders.channel(this)
+        CapWidget.refresh(this)
     }
 
     override fun onSaveInstanceState(outState: Bundle) { super.onSaveInstanceState(outState); web.saveState(outState) }

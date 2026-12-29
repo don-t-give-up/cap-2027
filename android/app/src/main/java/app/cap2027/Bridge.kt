@@ -45,12 +45,28 @@ class Bridge(private val a: MainActivity) {
         runCatching { JSONObject(json) }.getOrNull() ?: return
         a.getSharedPreferences("cap", 0).edit().putString("state", json).apply()
         Reminders.schedule(a)
+        CapWidget.refresh(a)
     }
 
     @JavascriptInterface fun notifStatus(): Boolean = a.notifAllowed()
     @JavascriptInterface fun askNotif() { a.runOnUiThread { a.askNotif() } }
 
     @JavascriptInterface fun saveFile(name: String, text: String) { a.runOnUiThread { a.saveFile(name, text) } }
+
+    /** Partage une image (bilan du mois) : data:image/png;base64,... */
+    @JavascriptInterface fun shareImage(dataUrl: String, text: String) {
+        val b64 = dataUrl.substringAfter("base64,", "")
+        if (b64.isEmpty() || b64.length > 12_000_000) return
+        val f = java.io.File(a.cacheDir, "share").apply { mkdirs() }.let { java.io.File(it, "bilan-cap2027.png") }
+        runCatching { f.writeBytes(android.util.Base64.decode(b64, android.util.Base64.DEFAULT)) }.onFailure { return }
+        val uri = androidx.core.content.FileProvider.getUriForFile(a, "app.cap2027.files", f)
+        a.runOnUiThread {
+            runCatching {
+                a.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("image/png").putExtra(Intent.EXTRA_STREAM, uri)
+                    .putExtra(Intent.EXTRA_TEXT, text).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), "Partager mon bilan"))
+            }
+        }
+    }
 
     @JavascriptInterface fun share(text: String) {
         a.runOnUiThread {

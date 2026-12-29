@@ -92,6 +92,11 @@ export class Hub extends DurableObject {
     this.sql.exec('CREATE TABLE IF NOT EXISTS hrec (id TEXT, kind TEXT, rid TEXT, day TEXT, val INTEGER, info TEXT, PRIMARY KEY (id, kind, rid))');
     this.sql.exec('CREATE INDEX IF NOT EXISTS hrec_day ON hrec(id, day)');
     this.sql.exec('CREATE TABLE IF NOT EXISTS xfer (code TEXT PRIMARY KEY, data TEXT, exp INTEGER)');
+    this.sql.exec('CREATE TABLE IF NOT EXISTS photos (k TEXT PRIMARY KEY, id TEXT UNIQUE, img BLOB, ts INTEGER)');
+    this.sql.exec('CREATE TABLE IF NOT EXISTS leagues (code TEXT PRIMARY KEY, name TEXT, owner TEXT, ts INTEGER)');
+    this.sql.exec('CREATE TABLE IF NOT EXISTS lmem (code TEXT, id TEXT, ts INTEGER, PRIMARY KEY (code, id))');
+    this.sql.exec('CREATE INDEX IF NOT EXISTS lmem_id ON lmem(id)');
+    try { this.sql.exec('ALTER TABLE users ADD COLUMN photo TEXT'); } catch (e) {}
     try { this.sql.exec('ALTER TABLE users ADD COLUMN hlast INTEGER DEFAULT 0'); } catch (e) {}
     ctx.blockConcurrencyWhile(() => this.migrate());
   }
@@ -108,7 +113,7 @@ export class Hub extends DurableObject {
   }
   get(id) { return this.sql.exec('SELECT * FROM users WHERE id=?', id).toArray()[0] || null; }
   ensure(id) { this.sql.exec('INSERT OR IGNORE INTO users (id, upd) VALUES (?, ?)', id, Date.now()); return this.get(id); }
-  tidy(id) { this.sql.exec('DELETE FROM users WHERE id=? AND sub IS NULL AND strava IS NULL AND pseudo IS NULL', id); }
+  tidy(id) { this.sql.exec('DELETE FROM users WHERE id=? AND sub IS NULL AND strava IS NULL AND pseudo IS NULL AND photo IS NULL AND (hlast IS NULL OR hlast=0)', id); }
 
   async tick() {
     const env = this.env;
@@ -154,28 +159,43 @@ export class Hub extends DurableObject {
     this.sql.exec('DELETE FROM feed WHERE ts < ?', Date.now() - 14 * 86400000);
     return wk;
   }
-  board(id) {
+  board(id, league) {
     const wk = this.rollWeek();
+    const L = league ? this.sql.exec('SELECT code, name FROM leagues WHERE code=?', league).toArray()[0] : null;
+    if (league && !L) return { error: 'ligue' };
     const last = (this.sql.exec('SELECT wk FROM champs ORDER BY wk DESC LIMIT 1').toArray()[0] || {}).wk;
     const champs = last ? this.sql.exec('SELECT pos, id, pseudo, pts FROM champs WHERE wk=? ORDER BY pos', last).toArray() : [];
     const champOf = {}; champs.forEach(c => { champOf[c.id] = c.pos; });
     const wins = {}; this.sql.exec('SELECT id, COUNT(*) AS n FROM champs WHERE pos=1 GROUP BY id').toArray().forEach(r => { wins[r.id] = r.n; });
     const snap = {}; this.sql.exec('SELECT id, rank FROM snap WHERE wk=?', wk).toArray().forEach(r => { snap[r.id] = r.rank; });
-    const rows = this.sql.exec('SELECT id, pseudo, color, avatar, ypts, wpts, wk, streak, gdays, hlast FROM users WHERE pseudo IS NOT NULL AND ypts>0 ORDER BY ypts DESC, yupd ASC LIMIT 50').toArray();
-    const view = (r, rank) => ({ r: rank, p: r.pseudo, c: r.color, a: r.avatar, pts: r.ypts, wpts: r.wk === wk ? r.wpts : 0, s: r.streak,
-      move: snap[r.id] ? snap[r.id] - rank : 0, isnew: !snap[r.id], crown: r.streak >= 7, champ: champOf[r.id] === 1, wins: wins[r.id] || 0, v: (r.hlast || 0) > Date.now() - 3 * 86400000, me: r.id === id });
+    const cols = 'id, pseudo, color, avatar, photo, ypts, wpts, wk, streak, gdays, hlast, yupd';
+    const rows = L ? this.sql.exec(`SELECT ${cols} FROM users WHERE pseudo IS NOT NULL AND id IN (SELECT id FROM lmem WHERE code=?) ORDER BY ypts DESC, yupd ASC LIMIT 200`, L.code).toArray()
+      : this.sql.exec(`SELECT ${cols} FROM users WHERE pseudo IS NOT NULL AND ypts>0 ORDER BY ypts DESC, yupd ASC LIMIT 50`).toArray();
+    const view = (r, rank) => ({ r: rank, p: r.pseudo, c: r.color, a: r.photo ? 'ph:' + r.photo : r.avatar, pts: r.ypts, wpts: r.wk === wk ? r.wpts : 0, s: r.streak,
+      move: !L && snap[r.id] ? snap[r.id] - rank : 0, isnew: !L && !snap[r.id], crown: r.streak >= 7, champ: champOf[r.id] === 1, wins: wins[r.id] || 0, v: (r.hlast || 0) > Date.now() - 3 * 86400000, me: r.id === id });
     const list = rows.map((r, i) => view(r, i + 1));
     let me = null;
     const u = id ? this.get(id) : null;
-    if (u && u.pseudo) {
+    if (u && u.pseudo && L) {
+      const i = rows.findIndex(r => r.id === id);
+      if (i >= 0) me = { ...view(rows[i], i + 1), players: rows.length, next: i > 0 ? { p: rows[i - 1].pseudo, gap: rows[i - 1].ypts - rows[i].ypts + 1 } : null, awards: [] };
+    } else if (u && u.pseudo) {
       const rank = this.yrank(id);
       const players = this.sql.exec('SELECT COUNT(*) AS n FROM users WHERE pseudo IS NOT NULL AND ypts>0').one().n;
       const above = u.ypts > 0 ? this.sql.exec('SELECT pseudo, ypts FROM users WHERE pseudo IS NOT NULL AND ypts>? ORDER BY ypts ASC LIMIT 1', u.ypts).toArray()[0] : null;
       const awards = this.sql.exec('SELECT wk, pos FROM champs WHERE id=?', id).toArray().map(c => ({ wk: c.wk, pos: c.pos, bonus: [0, 100, 60, 30][c.pos] }));
       me = { ...view(u, rank || 0), r: rank || 0, players, next: above ? { p: above.pseudo, gap: above.ypts - u.ypts + 1 } : null, awards };
     }
-    const feed = this.sql.exec('SELECT ts, a, b FROM feed ORDER BY ts DESC LIMIT 6').toArray();
-    return { season: SEASON.label, wk, list, me, feed, champs: champs.map(c => ({ pos: c.pos, p: c.pseudo, pts: c.pts })) };
+    let feed = this.sql.exec('SELECT ts, a, b FROM feed ORDER BY ts DESC LIMIT 60').toArray();
+    if (L) { const names = new Set(rows.map(r => r.pseudo)); feed = feed.filter(f => names.has(f.a) && names.has(f.b)); }
+    feed = feed.slice(0, 6);
+    const leagues = id ? this.myLeagues(id) : [];
+    return { season: SEASON.label, wk, list, me, feed, leagues, league: L ? { code: L.code, n: L.name } : null, champs: champs.map(c => ({ pos: c.pos, p: c.pseudo, pts: c.pts })) };
+  }
+
+  myLeagues(id) {
+    return this.sql.exec('SELECT l.code, l.name, l.owner, (SELECT COUNT(*) FROM lmem m WHERE m.code=l.code) AS n FROM leagues l JOIN lmem x ON x.code=l.code WHERE x.id=? ORDER BY x.ts', id).toArray()
+      .map(l => ({ code: l.code, n: l.name, mine: l.owner === id, size: l.n }));
   }
 
   ingest(id, b) {
@@ -273,6 +293,8 @@ export class Hub extends DurableObject {
         rappels_actifs: c('SELECT COUNT(*) AS n FROM users WHERE sub IS NOT NULL'),
         appli_android_telechargee: +((this.sql.exec("SELECT v FROM meta WHERE k='apk_dl'").toArray()[0] || {}).v || 0),
         sante_reliee: c('SELECT COUNT(*) AS n FROM users WHERE hlast > ?', now - 7 * 86400000),
+        photos: c('SELECT COUNT(*) AS n FROM photos'),
+        ligues: c('SELECT COUNT(*) AS n FROM leagues'),
         nouveaux_par_jour: days,
       });
     }
@@ -300,6 +322,55 @@ export class Hub extends DurableObject {
       if (path === '/ping') {
         this.sql.exec('INSERT INTO devices (id, first, last) VALUES (?, ?, ?) ON CONFLICT(id) DO UPDATE SET last=excluded.last', id, Date.now(), Date.now());
         return json({ ok: true });
+      }
+      if (path === '/photo') {
+        const old = this.sql.exec('SELECT k FROM photos WHERE id=?', id).toArray()[0];
+        if (b.img === null) {
+          this.sql.exec('DELETE FROM photos WHERE id=?', id); this.sql.exec('UPDATE users SET photo=NULL WHERE id=?', id); this.tidy(id);
+          return json({ ok: true });
+        }
+        const m = typeof b.img === 'string' && b.img.match(/^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/);
+        if (!m || m[1].length > 80000) return json({ error: 'Photo trop grande ou invalide' }, 400);
+        const bytes = Uint8Array.from(atob(m[1]), c => c.charCodeAt(0));
+        if (bytes[0] !== 0xff || bytes[1] !== 0xd8) return json({ error: 'Photo invalide' }, 400);
+        const k = Array.from(crypto.getRandomValues(new Uint8Array(15)), x => (x % 36).toString(36)).join('').padEnd(20, '0').slice(0, 20);
+        this.ensure(id);
+        if (old) this.sql.exec('DELETE FROM photos WHERE id=?', id);
+        this.sql.exec('INSERT INTO photos VALUES (?,?,?,?)', k, id, bytes.buffer, Date.now());
+        this.sql.exec('UPDATE users SET photo=? WHERE id=?', k, id);
+        return json({ ok: true, k });
+      }
+      if (path === '/league') {
+        const u = this.get(id);
+        if (!u || !u.pseudo) return json({ error: 'Choisis d’abord ton pseudo pour entrer dans le classement.' }, 400);
+        const mine = this.myLeagues(id);
+        if (b.op === 'create') {
+          const name = String(b.name || '').replace(/[<>"'`\\]/g, '').replace(/\s+/g, ' ').trim().slice(0, 30);
+          if (name.length < 2) return json({ error: 'Donne un nom à ta ligue (2 lettres minimum).' }, 400);
+          if (mine.length >= 5) return json({ error: 'Tu es déjà dans 5 ligues, c’est le maximum.' }, 400);
+          if (this.sql.exec('SELECT COUNT(*) AS n FROM leagues WHERE owner=?', id).one().n >= 3) return json({ error: 'Tu as déjà créé 3 ligues, c’est le maximum.' }, 400);
+          const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let code;
+          do { code = Array.from(crypto.getRandomValues(new Uint8Array(6)), x => A[x % A.length]).join(''); } while (this.sql.exec('SELECT code FROM leagues WHERE code=?', code).toArray().length);
+          this.sql.exec('INSERT INTO leagues VALUES (?,?,?,?)', code, name, id, Date.now());
+          this.sql.exec('INSERT INTO lmem VALUES (?,?,?)', code, id, Date.now());
+          return json({ ok: true, code, leagues: this.myLeagues(id) });
+        }
+        const code = String(b.code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+        const L = this.sql.exec('SELECT code, name FROM leagues WHERE code=?', code).toArray()[0];
+        if (!L) return json({ error: 'Code de ligue inconnu. Vérifie les 6 caractères.' }, 404);
+        if (b.op === 'join') {
+          if (mine.some(l => l.code === code)) return json({ ok: true, code, leagues: mine });
+          if (mine.length >= 5) return json({ error: 'Tu es déjà dans 5 ligues, c’est le maximum.' }, 400);
+          if (this.sql.exec('SELECT COUNT(*) AS n FROM lmem WHERE code=?', code).one().n >= 200) return json({ error: 'Cette ligue est complète (200 personnes).' }, 400);
+          this.sql.exec('INSERT INTO lmem VALUES (?,?,?)', code, id, Date.now());
+          return json({ ok: true, code, name: L.name, leagues: this.myLeagues(id) });
+        }
+        if (b.op === 'leave') {
+          this.sql.exec('DELETE FROM lmem WHERE code=? AND id=?', code, id);
+          if (!this.sql.exec('SELECT COUNT(*) AS n FROM lmem WHERE code=?', code).one().n) this.sql.exec('DELETE FROM leagues WHERE code=?', code);
+          return json({ ok: true, leagues: this.myLeagues(id) });
+        }
+        return json({ error: 'op' }, 400);
       }
       if (path === '/unsub') { this.sql.exec('UPDATE users SET sub=NULL WHERE id=?', id); this.tidy(id); return json({ ok: true }); }
 
@@ -351,7 +422,13 @@ export class Hub extends DurableObject {
       return json({ error: 'route' }, 404);
     }
 
-    if (path === '/board') { const id = url.searchParams.get('id'); return json(this.board(okId(id) ? id : null)); }
+    if (path === '/board') { const id = url.searchParams.get('id'), lg = (url.searchParams.get('league') || '').toUpperCase(); return json(this.board(okId(id) ? id : null, /^[A-Z0-9]{6}$/.test(lg) ? lg : null)); }
+    const pm = path.match(/^\/p\/([a-z0-9]{20})\.jpg$/);
+    if (pm) {
+      const r = this.sql.exec('SELECT img FROM photos WHERE k=?', pm[1]).toArray()[0];
+      if (!r) return new Response('', { status: 404, headers: CORS });
+      return new Response(r.img, { headers: { 'content-type': 'image/jpeg', 'cache-control': 'public, max-age=31536000, immutable', 'access-control-allow-origin': '*' } });
+    }
 
     if (path === '/strava/start') {
       const id = url.searchParams.get('id');
