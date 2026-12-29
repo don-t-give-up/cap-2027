@@ -1,21 +1,43 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Widget Cap 2027 : mot d'encouragement, résolutions, pas, points, série.
+     Le fond est une terre bien verte qui sèche et se craquelle quand on lâche ses résolutions. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/w_root" android:layout_width="match_parent" android:layout_height="match_parent"
-    android:background="@drawable/widget_bg">
+    android:id="@+id/w_root" android:layout_width="match_parent" android:layout_height="match_parent">
+    <ImageView android:id="@+id/w_bg" android:layout_width="match_parent" android:layout_height="match_parent"
+        android:scaleType="fitXY" android:src="@drawable/earth_0" android:importantForAccessibility="no" />
     <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent"
-        android:orientation="horizontal" android:gravity="center_vertical" android:padding="12dp">
-        <ImageView android:id="@+id/w_ring" android:layout_width="76dp" android:layout_height="76dp" android:contentDescription="Points du jour" />
-        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
-            android:orientation="vertical" android:paddingStart="12dp">
-            <TextView android:id="@+id/w_title" android:layout_width="wrap_content" android:layout_height="wrap_content"
-                android:textColor="#111827" android:textSize="16sp" android:textStyle="bold" android:maxLines="1" android:ellipsize="end" />
-            <TextView android:id="@+id/w_sub" android:layout_width="wrap_content" android:layout_height="wrap_content"
-                android:textColor="#4b5563" android:textSize="13sp" android:maxLines="1" android:ellipsize="end" />
-            <TextView android:id="@+id/w_list" android:layout_width="wrap_content" android:layout_height="wrap_content"
-                android:layout_marginTop="4dp" android:textColor="#1f2937" android:textSize="13sp" android:maxLines="3" android:ellipsize="end" />
+        android:orientation="vertical" android:gravity="center_vertical" android:paddingStart="16dp" android:paddingEnd="16dp"
+        android:paddingTop="8dp" android:paddingBottom="8dp">
+        <TextView android:id="@+id/w_msg" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:textColor="#1f2937" android:textSize="15sp" android:textStyle="bold" android:maxLines="2" android:ellipsize="end" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="6dp" android:orientation="horizontal">
+            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+                <TextView android:id="@+id/w_v1" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:textColor="#111827" android:textSize="18sp" android:textStyle="bold" android:maxLines="1" />
+                <TextView android:id="@+id/w_l1" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:textColor="#4b5563" android:textSize="11sp" android:maxLines="1" android:text="résolutions" />
+            </LinearLayout>
+            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+                <TextView android:id="@+id/w_v2" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:textColor="#111827" android:textSize="18sp" android:textStyle="bold" android:maxLines="1" />
+                <TextView android:id="@+id/w_l2" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:textColor="#4b5563" android:textSize="11sp" android:maxLines="1" android:text="pas" />
+            </LinearLayout>
+            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+                <TextView android:id="@+id/w_v3" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:textColor="#111827" android:textSize="18sp" android:textStyle="bold" android:maxLines="1" />
+                <TextView android:id="@+id/w_l3" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:textColor="#4b5563" android:textSize="11sp" android:maxLines="1" android:text="points" />
+            </LinearLayout>
+            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+                <TextView android:id="@+id/w_v4" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:textColor="#111827" android:textSize="18sp" android:textStyle="bold" android:maxLines="1" />
+                <TextView android:id="@+id/w_l4" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:textColor="#4b5563" android:textSize="11sp" android:maxLines="1" android:text="jours de série" />
+            </LinearLayout>
         </LinearLayout>
+        <TextView android:id="@+id/w_list" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="4dp" android:textColor="#1f2937" android:textSize="12sp" android:maxLines="1" android:ellipsize="end" />
     </LinearLayout>
-    <!-- Fissures quand on ne tient plus ses résolutions -->
-    <ImageView android:id="@+id/w_crack" android:layout_width="match_parent" android:layout_height="match_parent"
-        android:scaleType="fitXY" android:importantForAccessibility="no" />
 </FrameLayout>
