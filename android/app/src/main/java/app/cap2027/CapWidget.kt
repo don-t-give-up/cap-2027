@@ -52,7 +52,7 @@ class CapWidget : AppWidgetProvider() {
                 pts >= goal -> "Journée validée ✓"
                 else -> "Encore ${goal - pts} points"
             })
-            v.setTextViewText(R.id.w_sub, if (crk >= 1) "Tiens une résolution aujourd’hui pour la réparer" else if (streak > 0) "🔥 Série de $streak jour${if (streak > 1) "s" else ""}" else "Lance ta série aujourd’hui")
+            v.setTextViewText(R.id.w_sub, if (crk >= 1) "Tiens une résolution pour la réparer" else if (streak > 0) "🔥 Série de $streak jour${if (streak > 1) "s" else ""}" else "Lance ta série aujourd’hui")
             v.setTextViewText(R.id.w_list, when {
                 st == null -> "Ouvre l’appli pour commencer."
                 left.isEmpty() -> "Rien à faire de plus. Bravo !"
@@ -78,6 +78,8 @@ class CapWidget : AppWidgetProvider() {
             val W = 500; val H = 220; val b = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888)
             if (lvl <= 0) return b
             val cv = Canvas(b); val rnd = Random(7); val path = Path()
+            // Les fissures restent dans les coins arrondis du widget (24 dp, environ 36 px une fois l'image étirée).
+            cv.clipPath(Path().apply { addRoundRect(RectF(0f, 0f, W.toFloat(), H.toFloat()), 36f, 36f, Path.Direction.CW) })
             fun ray(x0: Float, y0: Float, a0: Float, len: Float, n: Int) {
                 var x = x0; var y = y0; var a = a0; path.moveTo(x, y)
                 repeat(n) { a += (rnd.nextFloat() - .5f) * .9f; x += kotlin.math.cos(a) * len / n; y += kotlin.math.sin(a) * len / n; path.lineTo(x, y) }
