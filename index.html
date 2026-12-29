@@ -1824,7 +1824,7 @@ function leaguesHTML(){
  const ls=(BOARD&&BOARD.leagues)||[];
  return head+`<div class="panel lgp">
   ${ls.map(l=>`<div class="lgr"><span class="lgi">👥</span><span class="nm"><b>${esc(l.n)}</b><small>${l.size} membre${l.size>1?'s':''} · code <b class="lgc">${esc(l.code)}</b></small></span><button type="button" class="go2" data-lginv="${esc(l.code)}" data-lgn="${esc(l.n)}">Inviter</button><button type="button" class="linkb" data-lgleave="${esc(l.code)}">Quitter</button></div>`).join('')}
-  ${ls.length<5?`<p class="hl2" style="margin-top:${ls.length?14:0}px">Créer une ligue</p><div class="row2"><input id="lg-name" maxlength="30" placeholder="Ex. : Famille Martin, Les potes du foot"><button type="button" class="go2" id="lg-create">Créer</button></div>
+  ${ls.length<5?`<p class="hl2" style="margin-top:${ls.length?14:0}px">Créer une ligue</p><div class="row2"><input id="lg-name" maxlength="30" placeholder="Ex. : La famille, Les potes du foot"><button type="button" class="go2" id="lg-create">Créer</button></div>
   <p class="hl2">Rejoindre une ligue</p><div class="row2"><input id="lg-code" maxlength="7" placeholder="Code à 6 caractères" autocapitalize="characters" autocomplete="off" spellcheck="false"><button type="button" class="go2" id="lg-join">Rejoindre</button></div>`:'<p class="note">Tu es dans 5 ligues, c’est le maximum.</p>'}
   ${lgErr?`<p class="pserr">${esc(lgErr)}</p>`:''}
   <p class="note">Chaque ligue a son propre classement. Tes points comptent partout à la fois : dans ta ligue et dans le classement de tout le monde.</p>
