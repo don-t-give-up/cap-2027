@@ -336,6 +336,8 @@ export class Hub extends DurableObject {
       const days = this.sql.exec("SELECT date(first/1000,'unixepoch') AS d, COUNT(*) AS n FROM devices WHERE first > ? GROUP BY d ORDER BY d", now - 30 * 86400000).toArray();
       return json({
         installations: c('SELECT COUNT(*) AS n FROM devices'),
+        revenus_un_autre_jour: c("SELECT COUNT(*) AS n FROM devices WHERE date(last/1000,'unixepoch') > date(first/1000,'unixepoch')"),
+        appareils_avec_joueur: c('SELECT COUNT(*) AS n FROM devices d JOIN users u ON u.id=d.id WHERE u.pseudo IS NOT NULL OR u.fname IS NOT NULL OR u.sub IS NOT NULL OR u.human=1'),
         actifs_24h: c('SELECT COUNT(*) AS n FROM devices WHERE last > ?', now - 86400000),
         actifs_7j: c('SELECT COUNT(*) AS n FROM devices WHERE last > ?', now - 7 * 86400000),
         actifs_30j: c('SELECT COUNT(*) AS n FROM devices WHERE last > ?', now - 30 * 86400000),
