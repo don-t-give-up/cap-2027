@@ -586,6 +586,25 @@ h2.late{color:var(--red)}
  .form{grid-template-columns:minmax(0,1fr)}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}.conf{display:none}}
+
+/* Ajouter : bien visible */
+.addh{display:block;margin:18px 2px 6px;font-size:16px;font-weight:800;color:var(--ink)}
+.add{height:68px;margin-top:0;padding:0 10px 0 12px;gap:10px;border:2.5px dashed color-mix(in srgb,var(--blue) 55%,transparent);background:color-mix(in srgb,var(--blue) 7%,var(--card))}
+.add svg{flex:none}
+.add input{font-size:18px;font-weight:600}
+.add input::placeholder{color:var(--ink2);opacity:.75;font-weight:500}
+.add button{height:46px;padding:0 18px;border-radius:23px;font-size:16px}
+.add button:disabled{opacity:.55}
+.add select{height:42px}
+.radd{height:62px;font-size:17px;border:2.5px dashed #10b981;background:color-mix(in srgb,#10b981 9%,var(--card));display:flex;align-items:center;justify-content:center;gap:10px}
+.rplus{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#10b981;color:#fff;font-size:24px;font-weight:800;line-height:1}
+.rsform input#rs-t{height:58px;font-size:18px;border:2.5px solid #10b981}
+.rsform #rs-add{height:58px;font-size:16px;padding:0 20px}
+.add{flex-wrap:wrap;height:auto;padding:10px 10px 10px 12px;row-gap:10px}
+.add input#add{flex:1 1 calc(100% - 52px);min-width:0;height:52px}
+.add select{flex:1;max-width:none}
+.add input[type=time]{flex:1;height:42px;border-radius:9px;background:var(--fill);padding:0 8px;font-size:15px}
+.add button{flex:none}
 </style>
 </head>
 <body>
@@ -599,7 +618,8 @@ h2.late{color:var(--red)}
  <div id="install"></div>
  <div id="banner"></div>
  <div id="top"></div>
- <form class="add" id="addf"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="11"/><path d="M12 7v10M7 12h10" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg><input id="add" placeholder="Nouvelle chose à faire…" aria-label="Nouvelle chose à faire" autocomplete="off" enterkeyhint="done"><select id="addk" aria-label="Type"></select><input type="time" id="addt" aria-label="Heure" hidden><button id="addb" type="submit" disabled>Ajouter</button></form>
+ <label class="addh" for="add">✍️ Ajoute ta propre chose à faire</label>
+ <form class="add" id="addf"><svg width="38" height="38" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="11"/><path d="M12 7v10M7 12h10" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg><input id="add" placeholder="Écris-la ici…" aria-label="Nouvelle chose à faire" autocomplete="off" enterkeyhint="done"><select id="addk" aria-label="Type"></select><input type="time" id="addt" aria-label="Heure" hidden><button id="addb" type="submit" disabled>Ajouter</button></form>
  <div id="list"></div>
 </div></main>
 
@@ -858,7 +878,7 @@ function crackBanner(){const l=appCrack();if(!l)return '';
  return `<div class="crkb l${l}"><span>${l>=4?'💔':'⚠️'}</span><p><b>${t}</b>${l<4?' Tiens une résolution aujourd’hui pour la réparer.':''}</p></div>`}
 const rTile=(r,l)=>`<span class="rt l${l}"><b>${r.e}</b>${l?earthSVG(l,52,52,.5,13):''}</span>`;
 const RMSG=['','Oubliée hier : elle se fissure.','2 jours d’oubli : elle se fissure.','Attention, elle va craquer !','Elle a craqué. Tiens-la pour la recoller.'];
-function resoFormHTML(){return `<div class="rsform"><div class="rsrow"><input id="rs-t" maxlength="60" placeholder="Ex. : boire 1 litre d’eau, ne plus fumer…" autocomplete="off"><button type="button" id="rs-add">Ajouter</button></div><div class="chips">${RSUGG.filter(x=>!prof.resos.some(r=>r.t===x[1])).map(x=>`<button type="button" data-rsg="${RSUGG.indexOf(x)}">${x[0]} ${x[1]}</button>`).join('')}</div></div>`}
+function resoFormHTML(){return `<div class="rsform"><label class="addh" for="rs-t" style="margin:4px 0 0">✍️ Écris ta résolution</label><div class="rsrow"><input id="rs-t" maxlength="60" placeholder="Ex. : boire 1 litre d’eau, ne plus fumer…" autocomplete="off"><button type="button" id="rs-add">Ajouter</button></div><div class="chips">${RSUGG.filter(x=>!prof.resos.some(r=>r.t===x[1])).map(x=>`<button type="button" data-rsg="${RSUGG.indexOf(x)}">${x[0]} ${x[1]}</button>`).join('')}</div></div>`}
 function resoCtl(r,st){
  if(r.k==='qte')return `<div class="rqty"><button type="button" data-ract="minus" data-rid="${r.id}" aria-label="Un verre de moins">−</button><span><b>${st.qty}</b>/${r.n}<small>${r.u||''}</small></span><button type="button" data-ract="plus" data-rid="${r.id}" aria-label="Un verre de plus" class="${st.today?'ok':''}">＋</button></div>`;
  if(r.k==='arret')return `<button type="button" class="rrel" data-ract="rel" data-rid="${r.id}" aria-pressed="${st.relToday}">${st.relToday?'Annuler':'J’ai craqué'}</button>`;
@@ -884,7 +904,7 @@ function resosHTML(){
  const todayN=L.filter(r=>resoSt(r).today||r.k==='arret'&&!resoSt(r).relToday).length;
  return `<section class="resos"><div class="rhead"><h2>Mes résolutions ${RYEAR}</h2><small>${todayN} sur ${L.length} tenue${L.length>1?'s':''} aujourd’hui</small></div>${remindAsk()}
  ${L.map(r=>{const st=resoSt(r),pc=st.span?Math.round(st.held/st.span*100):0;return `<div class="reso c${st.lvl}${st.today?' ok':''}">${rTile(r,st.lvl)}<div class="rb"><b>${esc(r.t)}</b>${resoLine(r,st)}<span class="track"><i style="width:${Math.min(100,st.held/365*100)}%"></i></span><small class="rnx">${st.held} jour${st.held>1?'s':''} tenu${st.held>1?'s':''}${st.canYest&&st.lvl===1?` · <button type="button" class="ryest" data-ract="chk" data-rid="${r.id}" data-ry="1">Je l’ai tenue hier</button>`:''}</small></div>${resoCtl(r,st)}<button type="button" class="rdl" data-rdl="${r.id}" aria-label="Supprimer cette résolution"><svg width="12" height="12" viewBox="0 0 12 12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M2 2l8 8M10 2l-8 8"/></svg></button></div>`}).join('')}
- ${resoForm?resoFormHTML():`<button type="button" class="radd" id="rs-open">＋ Ajouter une résolution</button>`}</section>`;
+ ${resoForm?resoFormHTML():`<button type="button" class="radd" id="rs-open"><span class="rplus">＋</span>Ajouter ma propre résolution</button>`}</section>`;
 }
 
 /* Boutique : émoticônes à collectionner, coffres surprise, gels de série */
