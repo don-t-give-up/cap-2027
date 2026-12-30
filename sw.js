@@ -1,5 +1,5 @@
 // Cap 2027 service worker: works offline and sends the morning and evening reminders.
-const CACHE = 'cap2027-v42';
+const CACHE = 'cap2027-v43';
 const FILES = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './icon-maskable.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {

@@ -30,6 +30,14 @@ const okId = id => typeof id === 'string' && /^[a-z0-9]{16,40}$/.test(id);
 const toMin = s => { const [h, m] = String(s || '').split(':').map(Number); return (h || 0) * 60 + (m || 0); };
 const b64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const b64uStr = s => b64u(new TextEncoder().encode(s));
+// « Je ne suis pas un robot » : le téléphone doit faire un petit calcul (environ une seconde) que le service vérifie.
+// Un robot qui voudrait créer des milliers de joueurs devrait le refaire à chaque fois.
+const POW_BITS = 16;
+async function powSig(env, ts) {
+  const k = await crypto.subtle.importKey('raw', new TextEncoder().encode('pow:' + (env.STATS_KEY || env.VAPID_PUB || 'cap2027')), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  return b64u(await crypto.subtle.sign('HMAC', k, new TextEncoder().encode(String(ts)))).slice(0, 22);
+}
+const zeroBits = h => { let n = 0; for (const x of h) { if (x === 0) { n += 8; continue; } n += Math.clz32(x) - 24; break; } return n; };
 const SEASON = { from: '2026-12-01', label: '2027' };
 const COLORS = ['#2563eb', '#e11d74', '#f97316', '#0d9488', '#7c3aed', '#16a34a', '#dc2626', '#0891b2'];
 const BAD = ['con', 'pute', 'putain', 'merde', 'salop', 'nique', 'encul', 'bite', 'couill', 'nazi', 'hitler', 'pd', 'fdp', 'ntm', 'batard', 'connard', 'conne', 'sexe', 'porn', 'fuck', 'shit', 'bitch'];
@@ -117,6 +125,12 @@ export class Hub extends DurableObject {
     try { this.sql.exec('ALTER TABLE users ADD COLUMN hlast INTEGER DEFAULT 0'); } catch (e) {}
     // Prénom, seulement si la personne a accepté de le partager avec le créateur de l'appli (jamais montré aux autres joueurs).
     try { this.sql.exec('ALTER TABLE users ADD COLUMN fname TEXT'); } catch (e) {}
+    try { this.sql.exec('ALTER TABLE users ADD COLUMN human INTEGER DEFAULT 0'); } catch (e) {}
+    // Les joueurs déjà là avant la vérification « pas un robot » sont validés d'office : aucun souci pour eux.
+    if (!this.sql.exec("SELECT v FROM meta WHERE k='human_mig'").toArray().length) {
+      this.sql.exec('UPDATE users SET human=1 WHERE pseudo IS NOT NULL OR fname IS NOT NULL OR photo IS NOT NULL OR sub IS NOT NULL');
+      this.sql.exec("INSERT INTO meta VALUES ('human_mig', '1')");
+    }
     ctx.blockConcurrencyWhile(() => this.migrate());
   }
   async migrate() {
@@ -306,6 +320,7 @@ export class Hub extends DurableObject {
     const strava = !!(env.STRAVA_ID && env.STRAVA_SECRET);
     if (path === '/tick' && req.headers.get('x-cron') === '1') { await this.tick(); return json({ ok: true }); }
     if (path === '/cfg') return json({ push: true, strava, board: true, key: env.VAPID_PUB });
+    if (path === '/pow') { const ts = Date.now(); return json({ c: ts + '.' + await powSig(env, ts), bits: POW_BITS }); }
     if (path === '/admin' || path === '/players') {
       // Page du créateur de l'appli : protégée par la clé, jamais visible des joueurs.
       if (!env.STATS_KEY || url.searchParams.get('k') !== env.STATS_KEY) return json({ error: 'clé' }, 403);
@@ -435,6 +450,18 @@ export class Hub extends DurableObject {
           if (st === 404 || st === 410) this.sql.exec('UPDATE users SET sub=NULL WHERE id=?', t.id);
         }
         return json({ ok: true, sent, skip, left: Math.max(0, left) });
+      }
+      if (path === '/human') {
+        const [ts, sig] = String(b.c || '').split('.'), t = +ts;
+        if (!t || Math.abs(Date.now() - t) > 15 * 60000 || sig !== await powSig(env, t)) return json({ error: 'Vérification expirée, réessaie.' }, 400);
+        const h = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(b.c + ':' + id + ':' + (+b.n || 0))));
+        if (zeroBits(h) < POW_BITS) return json({ error: 'Vérification ratée, réessaie.' }, 400);
+        this.ensure(id); this.sql.exec('UPDATE users SET human=1 WHERE id=?', id);
+        return json({ ok: true });
+      }
+      const robot = () => { const u = this.get(id); return !(u && u.human); };
+      if ((path === '/pseudo' && b.pseudo !== null) || (path === '/league' && b.op !== 'leave') || (path === '/invite' && b.op !== 'no')) {
+        if (robot()) return json({ error: 'Confirme d’abord que tu n’es pas un robot.', robot: true }, 403);
       }
       if (path === '/name') {
         const f = b.fname == null ? null : String(b.fname).replace(/[<>"'`\\]/g, '').replace(/\s+/g, ' ').trim().slice(0, 30) || null;

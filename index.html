@@ -296,6 +296,13 @@ h2.late{color:var(--red)}
 .ob .chips button{background:var(--card)}
 .ob .go{height:54px;border-radius:27px;font-size:17px;margin:0}
 .ob h3{margin:6px 0 0;font-size:17px}
+.obot{display:flex;align-items:center;gap:12px;width:100%;margin-top:14px;padding:14px 16px;border-radius:14px;background:var(--card);border:2px solid var(--sep);text-align:left;font-size:16px;font-weight:650;color:var(--ink)}
+.obot .bt{flex:1}.obot small{font-size:12px;color:var(--ink2);font-weight:600}
+.obot .bx{width:28px;height:28px;flex:none;border-radius:7px;border:2px solid var(--ink3);background:var(--bg);display:grid;place-items:center;color:#fff;font-weight:900}
+.obot[data-st=wait] .bx{border-color:#2563eb;border-top-color:transparent;border-radius:50%;animation:obspin .8s linear infinite}
+.obot[data-st=ok]{border-color:#16a34a}.obot[data-st=ok] .bx{background:#16a34a;border-color:#16a34a}.obot[data-st=ok] .bx::after{content:'✓'}
+.obot.need{border-color:#dc2626;animation:obshake .35s}
+@keyframes obspin{to{transform:rotate(360deg)}}@keyframes obshake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
 
 #toast{position:fixed;left:50%;bottom:28px;translate:-50% 0;background:light-dark(rgba(30,30,32,.94),rgba(58,58,60,.96));color:#fff;border-radius:14px;padding:6px 6px 6px 16px;display:flex;align-items:center;gap:12px;font-size:15px;z-index:45;opacity:0;pointer-events:none;transition:opacity .2s,translate .2s;max-width:calc(100vw - 32px);min-height:48px}
 #toast.on{opacity:1;pointer-events:auto;translate:-50% -6px}
@@ -639,6 +646,7 @@ h2.late{color:var(--red)}
  <div id="o-psw" hidden><h3>Ton pseudo pour le classement <small style="font-weight:400;color:var(--ink2)">(modifiable)</small></h3>
  <input id="o-ps" maxlength="16" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Ton pseudo pour le classement" style="margin-top:8px">
  <p style="margin:6px 0 0;font-size:14px;color:var(--ink2)">Tu entres dans le classement de tout le monde : les autres joueurs ne voient que ton pseudo.</p></div>
+ <button type="button" id="o-bot" class="obot" hidden aria-pressed="false"><span class="bx"></span><span class="bt">Je ne suis pas un robot</span><small>🛡️ Cap 2027</small></button>
  <h3>Ton objectif de chaque jour</h3>
  <div class="goals" id="o-goals"></div>
  <h3>Des habitudes pour commencer ? <small style="font-weight:400;color:var(--ink2)">(facultatif)</small></h3>
@@ -1306,6 +1314,30 @@ const LG_MAX=20;
 const PS_A=['Panda','Fusée','Comète','Tigre','Faucon','Éclair','Koala','Lynx','Phénix','Dauphin','Renard','Cobra','Orage','Volcan','Zèbre','Lion','Aigle','Étoile','Turbo'];
 const psSuggest=()=>PS_A[Math.floor(Math.random()*PS_A.length)]+Math.floor(Math.random()*90+10);
 let psBusy=false;
+// « Je ne suis pas un robot » : un petit calcul (environ une seconde) que le service vérifie, une seule fois par téléphone.
+let HUMAN=(()=>{try{return localStorage.getItem('cap2027.human')==='1'}catch(e){return false}})(),humanP=null;
+function proveHuman(){
+ if(HUMAN||IN_CLAUDE||!API)return Promise.resolve(true);
+ if(humanP)return humanP;
+ humanP=(async()=>{
+  try{
+   const j=await (await fetch(API+'/pow',{cache:'no-store'})).json(),enc=new TextEncoder();
+   for(let n=0;n<5e6;n++){
+    const h=new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode(j.c+':'+DEV+':'+n)));
+    let z=0;for(const x of h){if(x===0){z+=8;continue}z+=Math.clz32(x)-24;break}
+    if(z>=j.bits){const r=await apiPost('/human',{id:DEV,c:j.c,n});if(r.ok){HUMAN=true;lsSet('cap2027.human','1');return true}return false}
+    if(n%1500===0)await new Promise(r=>setTimeout(r));
+   }
+  }catch(e){}
+  return false;
+ })().finally(()=>{humanP=null});
+ return humanP;
+}
+async function apiHuman(p,b){
+ await proveHuman();let r=await apiPost(p,b);
+ if(r.status===403){const j=await r.clone().json().catch(()=>({}));if(j.robot){HUMAN=false;lsSet('cap2027.human',null);if(await proveHuman())r=await apiPost(p,b)}}
+ return r;
+}
 // Le prénom n'est envoyé qu'avec l'accord de la personne, et seulement au créateur de l'appli (page privée).
 async function sendName(){
  if(IN_CLAUDE||!API||prof.nameShare===undefined)return;
@@ -1323,7 +1355,7 @@ async function ensurePseudo(pref){
   if(!CFG)await loadCfg();if(!CFG||!CFG.board)return;
   let v=String(pref||prof.psWant||'').trim()||psSuggest();
   for(let i=0;i<5;i++){
-   let r,j;try{r=await apiPost('/pseudo',{id:DEV,pseudo:v,color:prof.pcolor||PCOL[0],avatar:null});j=await r.json()}catch(e){prof.psWant=v;saveProf();return}
+   let r,j;try{r=await apiHuman('/pseudo',{id:DEV,pseudo:v,color:prof.pcolor||PCOL[0],avatar:null});j=await r.json()}catch(e){prof.psWant=v;saveProf();return}
    if(r.ok){prof.pseudo=j.pseudo;prof.pcolor=prof.pcolor||PCOL[0];delete prof.psWant;saveProf();lastScore='';syncScore(stats());loadBoard(true);render();
     toast('Tu es dans le classement de tout le monde sous le pseudo '+j.pseudo+'. Tu peux le changer dans les Réglages.');
     if(lsGet('cap2027.pendingLeague'))setTimeout(()=>joinLeague(lsGet('cap2027.pendingLeague')),900);return}
@@ -1402,7 +1434,7 @@ function leaguesHTML(){
  </div>`;
 }
 async function leagueOp(body){
- try{const r=await apiPost('/league',{id:DEV,...body});const j=await r.json();if(!r.ok){lgErr=j.error||'Impossible pour l’instant.';render();return null}lgErr='';if(BOARD)BOARD.leagues=j.leagues;return j}
+ try{const r=await apiHuman('/league',{id:DEV,...body});const j=await r.json();if(!r.ok){lgErr=j.error||'Impossible pour l’instant.';render();return null}lgErr='';if(BOARD)BOARD.leagues=j.leagues;return j}
  catch(e){lgErr='Pas de connexion. Réessaie dans un instant.';render();return null}
 }
 async function joinLeague(code){
@@ -1455,7 +1487,7 @@ async function pickSend(){
   let code=pkCode;
   if(!code){const n=(($('pk-name')||{}).value||'').trim();if(n.length<2){pkErr='Donne un nom à ta nouvelle ligue.';return}
    const j=await leagueOp({op:'create',name:n});if(!j){pkErr=lgErr;lgErr='';return}code=pkCode=j.code;LEAGUE=code;lsSet('cap2027.league',code)}
-  const r=await apiPost('/invite',{id:DEV,code,to}),j=await r.json();
+  const r=await apiHuman('/invite',{id:DEV,code,to}),j=await r.json();
   if(!r.ok){pkErr=j.error||'Impossible pour l’instant.';return}
   const sent=j.sent||[],skip=j.skip||[];
   sent.forEach(p=>{for(const x of [...PICK])if(x.toLowerCase()===p.toLowerCase())PICK.delete(x)});
@@ -1525,7 +1557,7 @@ function syncScore(S){
 }
 async function savePseudo(){
  const v=$('ps-in').value.trim(),c=prof.pcolor||PCOL[0];
- try{const r=await apiPost('/pseudo',{id:DEV,pseudo:v,color:c,avatar:null});const j=await r.json();
+ try{const r=await apiHuman('/pseudo',{id:DEV,pseudo:v,color:c,avatar:null});const j=await r.json();
   if(!r.ok){psErr=j.error||'Impossible pour l’instant.';render();return}
   psErr='';const first=!prof.pseudo;prof.pseudo=j.pseudo;prof.pcolor=c;prof.psOff=false;saveProf();lastScore='';syncScore(stats());render();
   toast(first?'Bienvenue dans le classement, '+j.pseudo+' !':'Pseudo modifié');
@@ -1808,13 +1840,17 @@ function renderOnb(){
 }
 $('o-goals').onclick=e=>{const b=e.target.closest('[data-g]');if(b){oGoal=+b.dataset.g;renderOnb()}};
 $('o-sug').onclick=e=>{const b=e.target.closest('[data-i]');if(b){const i=+b.dataset.i;oSel.has(i)?oSel.delete(i):oSel.add(i);renderOnb()}};
+let botTried=false;
+$('o-bot').onclick=async()=>{const b=$('o-bot');if(b.dataset.st==='ok'||b.dataset.st==='wait')return;b.classList.remove('need');b.dataset.st='wait';b.querySelector('.bt').textContent='Vérification…';
+ const ok=await proveHuman();botTried=true;b.dataset.st=ok?'ok':'';b.querySelector('.bt').textContent=ok?'Je ne suis pas un robot':'Pas de connexion : touche pour réessayer';};
 $('o-go').onclick=()=>{
+ if(!IN_CLAUDE&&API&&!HUMAN&&!botTried){const b=$('o-bot');b.classList.remove('need');void b.offsetWidth;b.classList.add('need');b.scrollIntoView({block:'center',behavior:'smooth'});toast('Coche « Je ne suis pas un robot »');return}
  prof.name=$('o-name').value.trim();prof.goal=oGoal;prof.onb=true;saveProf();
  oSel.forEach(i=>{const s=SUG[i];create(s[0],{kind:s[1],repeat:s[2],due:''})});
  $('onb').classList.remove('on');render();stravaPull();healthPull(true);
  if(!IN_CLAUDE&&API){prof.psWant=$('o-ps').value.trim();prof.nameShare=true;saveProf();sendName();ensurePseudo(prof.psWant)}
 };
-function maybeOnb(){if(!prof.onb&&!tasks.size&&!IN_CLAUDE_WAIT){renderOnb();if(!IN_CLAUDE&&API){$('o-psw').hidden=false;$('o-namen').hidden=false;if(!$('o-ps').value)$('o-ps').value=psSuggest()}$('onb').classList.add('on');if(NATIVE){$('o-xfer').hidden=false;$('o-codeb').onclick=()=>useXfer($('o-code').value)}}}
+function maybeOnb(){if(!prof.onb&&!tasks.size&&!IN_CLAUDE_WAIT){renderOnb();if(!IN_CLAUDE&&API){$('o-psw').hidden=false;$('o-namen').hidden=false;$('o-bot').hidden=false;if(HUMAN)$('o-bot').dataset.st='ok';if(!$('o-ps').value)$('o-ps').value=psSuggest()}$('onb').classList.add('on');if(NATIVE){$('o-xfer').hidden=false;$('o-codeb').onclick=()=>useXfer($('o-code').value)}}}
 
 /* ---------- events ---------- */
 $('pks').onclick=e=>{
