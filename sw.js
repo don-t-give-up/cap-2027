@@ -1,5 +1,5 @@
 // Cap 2027 service worker: works offline and sends the morning and evening reminders.
-const CACHE = 'cap2027-v40';
+const CACHE = 'cap2027-v41';
 const FILES = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './icon-maskable.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
@@ -9,13 +9,17 @@ self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== CACHE).map(x => caches.delete(x)))).then(() => self.clients.claim()));
 });
 // Network first (so updates arrive), cache when offline.
+// A bad answer from the site (404, 5xx, for example for a few seconds during an update) is never shown or kept:
+// the saved copy of the app opens instead.
+const fromCache = req => caches.match(req, { ignoreSearch: true }).then(r => r || (req.mode === 'navigate' ? caches.match('./index.html').then(x => x || caches.match('./')) : null));
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
   e.respondWith(fetch(e.request).then(r => {
+    if (!r.ok) return fromCache(e.request).then(c => c || r);
     const copy = r.clone();
     caches.open(CACHE).then(c => c.put(e.request, copy));
     return r;
-  }).catch(() => caches.match(e.request, { ignoreSearch: true }).then(r => r || caches.match('./index.html'))));
+  }).catch(() => fromCache(e.request).then(r => r || Response.error())));
 });
 
 const pad = n => String(n).padStart(2, '0');
