@@ -11,6 +11,7 @@ const CORS = {
   'access-control-allow-methods': 'GET,POST,OPTIONS',
 };
 const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { 'content-type': 'application/json', ...CORS } });
+const LG_IN = 20, LG_OWN = 10; // ligues : 20 en tout par personne, dont 10 créées (garde-fou contre les abus)
 const okId = id => typeof id === 'string' && /^[a-z0-9]{16,40}$/.test(id);
 const toMin = s => { const [h, m] = String(s || '').split(':').map(Number); return (h || 0) * 60 + (m || 0); };
 const b64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -357,8 +358,8 @@ export class Hub extends DurableObject {
         if (b.op === 'create') {
           const name = String(b.name || '').replace(/[<>"'`\\]/g, '').replace(/\s+/g, ' ').trim().slice(0, 30);
           if (name.length < 2) return json({ error: 'Donne un nom à ta ligue (2 lettres minimum).' }, 400);
-          if (mine.length >= 5) return json({ error: 'Tu es déjà dans 5 ligues, c’est le maximum.' }, 400);
-          if (this.sql.exec('SELECT COUNT(*) AS n FROM leagues WHERE owner=?', id).one().n >= 3) return json({ error: 'Tu as déjà créé 3 ligues, c’est le maximum.' }, 400);
+          if (mine.length >= LG_IN) return json({ error: `Tu es déjà dans ${LG_IN} ligues, c’est le maximum.` }, 400);
+          if (this.sql.exec('SELECT COUNT(*) AS n FROM leagues WHERE owner=?', id).one().n >= LG_OWN) return json({ error: `Tu as déjà créé ${LG_OWN} ligues, c’est le maximum.` }, 400);
           const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let code;
           do { code = Array.from(crypto.getRandomValues(new Uint8Array(6)), x => A[x % A.length]).join(''); } while (this.sql.exec('SELECT code FROM leagues WHERE code=?', code).toArray().length);
           this.sql.exec('INSERT INTO leagues VALUES (?,?,?,?)', code, name, id, Date.now());
@@ -370,7 +371,7 @@ export class Hub extends DurableObject {
         if (!L) return json({ error: 'Code de ligue inconnu. Vérifie les 6 caractères.' }, 404);
         if (b.op === 'join') {
           if (mine.some(l => l.code === code)) return json({ ok: true, code, leagues: mine });
-          if (mine.length >= 5) return json({ error: 'Tu es déjà dans 5 ligues, c’est le maximum.' }, 400);
+          if (mine.length >= LG_IN) return json({ error: `Tu es déjà dans ${LG_IN} ligues, c’est le maximum.` }, 400);
           if (this.sql.exec('SELECT COUNT(*) AS n FROM lmem WHERE code=?', code).one().n >= 200) return json({ error: 'Cette ligue est complète (200 personnes).' }, 400);
           this.sql.exec('INSERT INTO lmem VALUES (?,?,?)', code, id, Date.now());
           this.sql.exec('DELETE FROM inv WHERE code=? AND too=?', code, id);

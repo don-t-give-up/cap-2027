@@ -635,6 +635,9 @@ h2.late{color:var(--red)}
  <p>Écris tes résolutions, puis coche chaque jour où tu les tiens. Chaque chose cochée te rapporte des points : ils font monter ta série, ton niveau, et s’échangent dans la boutique contre des coffres surprise et des émoticônes à collectionner.</p>
  <h3>Comment tu t’appelles ?</h3>
  <input id="o-name" placeholder="Ton prénom" autocomplete="given-name" maxlength="30">
+ <div id="o-psw" hidden><h3>Ton pseudo pour le classement <small style="font-weight:400;color:var(--ink2)">(modifiable)</small></h3>
+ <input id="o-ps" maxlength="16" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Ton pseudo pour le classement" style="margin-top:8px">
+ <p style="margin:6px 0 0;font-size:14px;color:var(--ink2)">Tu entres dans le classement de tout le monde. Seul ton pseudo est visible, jamais ton prénom.</p></div>
  <h3>Ton objectif de chaque jour</h3>
  <div class="goals" id="o-goals"></div>
  <h3>Des habitudes pour commencer ? <small style="font-weight:400;color:var(--ink2)">(facultatif)</small></h3>
@@ -1297,6 +1300,26 @@ function statsHTML(S){
 `;
 }
 
+const LG_MAX=20;
+// Tout le monde entre d'office dans le classement de tout le monde, avec un pseudo proposé (jamais le prénom), modifiable.
+const PS_A=['Tornade','Panda','Fusée','Comète','Tigre','Faucon','Éclair','Koala','Lynx','Phénix','Dauphin','Renard','Cobra','Orage','Volcan','Zèbre','Lion','Aigle','Étoile','Turbo'];
+const psSuggest=()=>PS_A[Math.floor(Math.random()*PS_A.length)]+Math.floor(Math.random()*90+10);
+let psBusy=false;
+async function ensurePseudo(pref){
+ if(IN_CLAUDE||!API||prof.pseudo||prof.psOff||!prof.onb||psBusy)return;
+ psBusy=true;
+ try{
+  if(!CFG)await loadCfg();if(!CFG||!CFG.board)return;
+  let v=String(pref||prof.psWant||'').trim()||psSuggest();
+  for(let i=0;i<5;i++){
+   let r,j;try{r=await apiPost('/pseudo',{id:DEV,pseudo:v,color:prof.pcolor||PCOL[0],avatar:null});j=await r.json()}catch(e){prof.psWant=v;saveProf();return}
+   if(r.ok){prof.pseudo=j.pseudo;prof.pcolor=prof.pcolor||PCOL[0];delete prof.psWant;saveProf();lastScore='';syncScore(stats());loadBoard(true);render();
+    toast('Tu es dans le classement de tout le monde sous le pseudo '+j.pseudo+'. Tu peux le changer dans les Réglages.');
+    if(lsGet('cap2027.pendingLeague'))setTimeout(()=>joinLeague(lsGet('cap2027.pendingLeague')),900);return}
+   v=r.status===409&&i<2&&pref?String(pref).trim().slice(0,13)+Math.floor(Math.random()*900+100):psSuggest();
+  }
+ }finally{psBusy=false}
+}
 const PCOL=['#2563eb','#e11d74','#f97316','#0d9488','#7c3aed','#16a34a','#dc2626','#0891b2'];
 let BOARD=null,boardAt=0,psErr='';
 function shade(hex,p){const n=parseInt(hex.slice(1),16);const f=v=>Math.max(0,Math.min(255,Math.round(p<0?v*(1+p):v+(255-v)*p)));return '#'+[f(n>>16),f(n>>8&255),f(n&255)].map(v=>v.toString(16).padStart(2,'0')).join('')}
@@ -1361,8 +1384,8 @@ function leaguesHTML(){
  const ls=(BOARD&&BOARD.leagues)||[];
  return head+`<div class="panel lgp">
   ${ls.map(l=>`<div class="lgr"><span class="lgi">👥</span><span class="nm"><b>${esc(l.n)}</b><small>${l.size} membre${l.size>1?'s':''} · code <b class="lgc">${esc(l.code)}</b></small></span><button type="button" class="go2" data-lginv="${esc(l.code)}" data-lgn="${esc(l.n)}">Inviter</button><button type="button" class="linkb" data-lgleave="${esc(l.code)}">Quitter</button></div>`).join('')}
-  ${ls.length<5?`<p class="hl2" style="margin-top:${ls.length?14:0}px">Créer une ligue</p><div class="row2"><input id="lg-name" maxlength="30" placeholder="Ex. : La famille, Les potes du foot"><button type="button" class="go2" id="lg-create">Créer</button></div>
-  <p class="hl2">Rejoindre une ligue</p><div class="row2"><input id="lg-code" maxlength="7" placeholder="Code à 6 caractères" autocapitalize="characters" autocomplete="off" spellcheck="false"><button type="button" class="go2" id="lg-join">Rejoindre</button></div>`:'<p class="note">Tu es dans 5 ligues, c’est le maximum.</p>'}
+  ${ls.length<LG_MAX?`<p class="hl2" style="margin-top:${ls.length?14:0}px">Créer une ligue</p><div class="row2"><input id="lg-name" maxlength="30" placeholder="Ex. : La famille, Les potes du foot"><button type="button" class="go2" id="lg-create">Créer</button></div>
+  <p class="hl2">Rejoindre une ligue</p><div class="row2"><input id="lg-code" maxlength="7" placeholder="Code à 6 caractères" autocapitalize="characters" autocomplete="off" spellcheck="false"><button type="button" class="go2" id="lg-join">Rejoindre</button></div>`:`<p class="note">Tu es dans ${LG_MAX} ligues, c’est le maximum.</p>`}
   ${lgErr?`<p class="pserr">${esc(lgErr)}</p>`:''}
   <p class="note">Chaque ligue a son propre classement. Tes points comptent partout à la fois : dans ta ligue et dans le classement de tout le monde.</p>
  </div>`;
@@ -1408,7 +1431,7 @@ function pkPaint(){
   <div class="row2"><input id="pk-add" maxlength="16" placeholder="Ajouter un pseudo" autocomplete="off" spellcheck="false"><button type="button" class="go2" id="pk-addb">Ajouter</button></div>
   <p class="hl2">Dans quelle ligue ?</p>
   ${ls.map(l=>`<label class="pkl"><input type="radio" name="pkl" value="${esc(l.code)}"${pkCode===l.code?' checked':''}><span class="pke">👥</span><span><b>${esc(l.n)}</b><small>${l.size} membre${l.size>1?'s':''}</small></span></label>`).join('')}
-  ${ls.length<5?`<label class="pkl"><input type="radio" name="pkl" value=""${!pkCode?' checked':''}><span class="pke">➕</span><span><b>Nouvelle ligue</b><small>donne-lui un nom</small></span></label>${!pkCode?`<input id="pk-name" maxlength="30" placeholder="Ex. : La famille, Les potes du foot" value="${esc(nm)}">`:''}`:''}
+  ${ls.length<LG_MAX?`<label class="pkl"><input type="radio" name="pkl" value=""${!pkCode?' checked':''}><span class="pke">➕</span><span><b>Nouvelle ligue</b><small>donne-lui un nom</small></span></label>${!pkCode?`<input id="pk-name" maxlength="30" placeholder="Ex. : La famille, Les potes du foot" value="${esc(nm)}">`:''}`:''}
   ${pkRes?`<p class="pkres">${pkRes}</p>`:''}${pkErr?`<p class="pserr">${esc(pkErr)}</p>`:''}
   <div class="cropa"><button type="button" class="ghost" id="pk-no">Fermer</button><button type="button" class="go" id="pk-send"${pkBusy?' disabled':''}>${pkBusy?'Envoi…':'Envoyer'}</button></div>
   <button type="button" class="pklink" id="pk-link">📲 Pas encore l’appli ? Envoie le lien de la ligue</button>
@@ -1493,7 +1516,7 @@ async function savePseudo(){
  const v=$('ps-in').value.trim(),c=prof.pcolor||PCOL[0];
  try{const r=await apiPost('/pseudo',{id:DEV,pseudo:v,color:c,avatar:null});const j=await r.json();
   if(!r.ok){psErr=j.error||'Impossible pour l’instant.';render();return}
-  psErr='';const first=!prof.pseudo;prof.pseudo=j.pseudo;prof.pcolor=c;saveProf();lastScore='';syncScore(stats());render();
+  psErr='';const first=!prof.pseudo;prof.pseudo=j.pseudo;prof.pcolor=c;prof.psOff=false;saveProf();lastScore='';syncScore(stats());render();
   toast(first?'Bienvenue dans le classement, '+j.pseudo+' !':'Pseudo modifié');
   if(lsGet('cap2027.pendingLeague'))setTimeout(()=>joinLeague(lsGet('cap2027.pendingLeague')),900);
  }catch(e){psErr='Pas de connexion. Réessaie dans un instant.';render()}
@@ -1728,7 +1751,7 @@ function render(){
  $('stoff')&&($('stoff').onclick=async()=>{try{await apiPost('/strava/off',{id:DEV})}catch(e){}lsSet('cap2027.strava',null);toast('Strava délié');render()});
  syncState();syncScore(S);
  $('ps-save')&&($('ps-save').onclick=savePseudo);$('ps-in')&&($('ps-in').onkeydown=e=>{if(e.key==='Enter')savePseudo()});
- $('ps-leave')&&($('ps-leave').onclick=async()=>{try{await apiPost('/pseudo',{id:DEV,pseudo:null})}catch(e){}prof.pseudo='';saveProf();BOARD=null;render();toast('Tu as quitté le classement')});
+ $('ps-leave')&&($('ps-leave').onclick=async()=>{try{await apiPost('/pseudo',{id:DEV,pseudo:null})}catch(e){}prof.pseudo='';prof.psOff=true;saveProf();BOARD=null;render();toast('Tu as quitté le classement')});
     $('ph-in')&&($('ph-in').onchange=e=>{openCrop(e.target.files[0]);e.target.value=''});
  $('ph-del')&&($('ph-del').onclick=()=>{if(confirm('Supprimer ta photo ?')){delPhoto()}});
   $('helpb')&&($('helpb').onclick=()=>{$('help').classList.add('on');setTimeout(()=>$('h-b').focus(),60)});
@@ -1777,8 +1800,9 @@ $('o-go').onclick=()=>{
  prof.name=$('o-name').value.trim();prof.goal=oGoal;prof.onb=true;saveProf();
  oSel.forEach(i=>{const s=SUG[i];create(s[0],{kind:s[1],repeat:s[2],due:''})});
  $('onb').classList.remove('on');render();stravaPull();healthPull(true);
+ if(!IN_CLAUDE&&API){prof.psWant=$('o-ps').value.trim();saveProf();ensurePseudo(prof.psWant)}
 };
-function maybeOnb(){if(!prof.onb&&!tasks.size&&!IN_CLAUDE_WAIT){renderOnb();$('onb').classList.add('on');if(NATIVE){$('o-xfer').hidden=false;$('o-codeb').onclick=()=>useXfer($('o-code').value)}}}
+function maybeOnb(){if(!prof.onb&&!tasks.size&&!IN_CLAUDE_WAIT){renderOnb();if(!IN_CLAUDE&&API){$('o-psw').hidden=false;if(!$('o-ps').value)$('o-ps').value=psSuggest()}$('onb').classList.add('on');if(NATIVE){$('o-xfer').hidden=false;$('o-codeb').onclick=()=>useXfer($('o-code').value)}}}
 
 /* ---------- events ---------- */
 $('pks').onclick=e=>{
@@ -1856,7 +1880,7 @@ let lastDay=today();setInterval(()=>{if(today()!==lastDay){lastDay=today();rende
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){render();stravaPull();healthPull();loadBoard(true)}});
 {const m=location.search.match(/[?&]ligue=([A-Za-z0-9]{6})/);if(m){history.replaceState(null,'',location.pathname+location.hash);const c=m[1].toUpperCase();if(prof.pseudo&&API&&!IN_CLAUDE)setTimeout(()=>joinLeague(c),1200);else{lsSet('cap2027.pendingLeague',c);setTimeout(()=>toast('Pour rejoindre la ligue, choisis ton pseudo dans les Réglages'),1500)}}}
 if(/[?&]strava=ok/.test(location.search)){history.replaceState(null,'',location.pathname+location.hash);setTimeout(()=>toast('Strava est relié : tes séances se cocheront toutes seules'),800)}
-if(API&&!IN_CLAUDE){loadCfg().then(()=>{render();stravaPull();healthPull(true);nativeHealth();loadBoard(true)});if(lsGet('cap2027.ping')!==today())apiPost('/ping',{id:DEV}).then(r=>{if(r.ok)lsSet('cap2027.ping',today())}).catch(()=>{})}
+if(API&&!IN_CLAUDE){loadCfg().then(()=>{render();stravaPull();healthPull(true);nativeHealth();loadBoard(true);ensurePseudo()});if(lsGet('cap2027.ping')!==today())apiPost('/ping',{id:DEV}).then(r=>{if(r.ok)lsSet('cap2027.ping',today())}).catch(()=>{})}
 
 /* ---------- install help ---------- */
 let IN_CLAUDE_WAIT=!!(window.claude&&window.claude.use);
