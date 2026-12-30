@@ -26,6 +26,8 @@ class CapWidget : AppWidgetProvider() {
         private val EARTH = intArrayOf(R.drawable.earth_0, R.drawable.earth_1, R.drawable.earth_2, R.drawable.earth_3, R.drawable.earth_4)
         private fun fmt(n: Int) = String.format(java.util.Locale.FRANCE, "%,d", n).replace('\u202F', ' ').replace('\u00A0', ' ')
 
+        private val CHIPS = intArrayOf(R.id.w_c1, R.id.w_c2, R.id.w_c3, R.id.w_c4, R.id.w_c5)
+
         internal fun views(c: Context): RemoteViews {
             val st = c.getSharedPreferences("cap", 0).getString("state", null)?.let { runCatching { JSONObject(it) }.getOrNull() }
             val todayD = LocalDate.now(); val today = todayD.toString()
@@ -37,32 +39,58 @@ class CapWidget : AppWidgetProvider() {
             val w = st?.optJSONObject("w")
             // Résolutions du jour : si l'appli n'a pas été ouverte aujourd'hui, rien n'est encore coché (sauf les « ne plus… », tenues tant qu'on ne craque pas).
             val rsA = w?.optJSONArray("rs")
-            data class Rs(val t: String, val e: String, val ok: Boolean, val p: String)
+            data class Rs(val t: String, val e: String, val ok: Boolean)
             val rs = (0 until (rsA?.length() ?: 0)).mapNotNull { i -> rsA!!.optJSONObject(i)?.let { o ->
-                val k = o.optString("k"); val ok = if (sameDay) o.optBoolean("ok") else k == "arret"
-                Rs(o.optString("t"), o.optString("e"), ok, if (sameDay) o.optString("p") else "") } }
+                Rs(o.optString("t"), o.optString("e"), if (sameDay) o.optBoolean("ok") else o.optString("k") == "arret") } }
             val held = rs.count { it.ok }
             val steps = if (sameDay && w != null && w.has("steps") && !w.isNull("steps")) w.optInt("steps") else null
             val sgoal = w?.optInt("sgoal", 8000)?.takeIf { it > 0 } ?: 8000
             val crk = crackLevel(st, today)
+            val dayOk = pts >= goal
             val v = RemoteViews(c.packageName, R.layout.widget)
             v.setImageViewResource(R.id.w_bg, EARTH[crk.coerceIn(0, 4)])
-            v.setTextViewText(R.id.w_msg, message(st != null, crk, held, rs.size, name, pts >= goal, steps != null && steps >= sgoal, todayD.dayOfYear))
-            v.setTextViewText(R.id.w_v1, if (rs.isEmpty()) "—" else "$held/${rs.size}")
-            v.setTextViewText(R.id.w_v2, steps?.let { fmt(it) } ?: "—")
-            v.setTextViewText(R.id.w_l2, if (steps != null && steps >= sgoal) "pas ✓" else "pas")
-            v.setTextViewText(R.id.w_v3, "$pts")
-            v.setTextViewText(R.id.w_l3, if (pts >= goal) "points ✓" else "/ $goal points")
-            v.setTextViewText(R.id.w_v4, if (streak > 0) "🔥 $streak" else "0")
-            v.setTextViewText(R.id.w_l4, if (streak > 1) "jours de série" else "jour de série")
-            v.setTextViewText(R.id.w_list, when {
-                st == null -> "Ouvre l’appli pour commencer."
-                rs.isEmpty() -> "Ajoute tes résolutions 2027 dans l’appli."
-                else -> rs.take(4).joinToString("   ") { (if (it.ok) "✓ " else "○ ") + (if (it.e.isNotEmpty()) it.e + " " else "") + it.t + (if (it.p.isNotEmpty()) " (${it.p})" else "") }
-            })
+            // Anneau : résolutions tenues aujourd'hui (ou les points, s'il n'y a pas encore de résolution).
+            v.setImageViewBitmap(R.id.w_ring, if (rs.isNotEmpty()) ring(held, rs.size, "$held/${rs.size}", "tenues") else ring(pts, goal, "$pts", "/ $goal pts"))
+            v.setTextViewText(R.id.w_msg, message(st != null, crk, held, rs.size, name, dayOk, steps != null && steps >= sgoal, todayD.dayOfYear))
+            v.setTextViewText(R.id.w_badge, (if (streak > 0) "🔥 $streak j" else "🔥 0 j") + if (dayOk) "  ⭐" else "")
+            v.setInt(R.id.w_badge, "setBackgroundResource", if (dayOk) R.drawable.w_pill_gold else R.drawable.w_pill)
+            if (steps != null) {
+                v.setViewVisibility(R.id.w_srow, android.view.View.VISIBLE)
+                v.setProgressBar(R.id.w_sbar, 100, (steps * 100 / sgoal).coerceIn(0, 100), false)
+                v.setTextViewText(R.id.w_stxt, fmt(steps) + if (steps >= sgoal) " ✓" else " pas")
+            } else v.setViewVisibility(R.id.w_srow, android.view.View.GONE)
+            v.setProgressBar(R.id.w_pbar, 100, (pts * 100 / goal).coerceIn(0, 100), false)
+            v.setTextViewText(R.id.w_ptxt, if (dayOk) "$pts pts ✓" else "$pts/$goal pts")
+            for ((k, id) in CHIPS.withIndex()) {
+                val r = rs.getOrNull(k)
+                if (r == null) { v.setViewVisibility(id, android.view.View.GONE); continue }
+                v.setViewVisibility(id, android.view.View.VISIBLE)
+                v.setTextViewText(id, r.e.ifEmpty { if (r.ok) "✓" else "•" })
+                v.setInt(id, "setBackgroundResource", if (r.ok) R.drawable.w_chip_on else R.drawable.w_chip_off)
+                v.setContentDescription(id, r.t + if (r.ok) " : tenue" else " : pas encore")
+            }
             val pi = PendingIntent.getActivity(c, 3, Intent(c, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE)
             v.setOnClickPendingIntent(R.id.w_root, pi)
             return v
+        }
+
+        /** Anneau de progression : piste translucide, arc blanc, doré quand c'est complet. */
+        private fun ring(n: Int, of: Int, big: String, small: String): android.graphics.Bitmap {
+            val s = 234; val b = android.graphics.Bitmap.createBitmap(s, s, android.graphics.Bitmap.Config.ARGB_8888); val cv = android.graphics.Canvas(b)
+            val sw = 24f; val r = android.graphics.RectF(sw / 2 + 3, sw / 2 + 3, s - sw / 2 - 3, s - sw / 2 - 3)
+            val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { style = android.graphics.Paint.Style.STROKE; strokeWidth = sw; strokeCap = android.graphics.Paint.Cap.ROUND }
+            val fill = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = 0x33000000 }
+            cv.drawCircle(s / 2f, s / 2f, s / 2f - sw - 2, fill)
+            p.color = 0x40FFFFFF; cv.drawArc(r, 0f, 360f, false, p)
+            val f = if (of > 0) (n.toFloat() / of).coerceIn(0f, 1f) else 0f
+            p.color = if (f >= 1f) 0xFFFCD34D.toInt() else 0xFFFFFFFF.toInt()
+            if (f > 0f) cv.drawArc(r, -90f, 360f * f, false, p)
+            val t = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                color = 0xFFFFFFFF.toInt(); textAlign = android.graphics.Paint.Align.CENTER; typeface = android.graphics.Typeface.DEFAULT_BOLD; textSize = if (big.length > 4) 58f else 70f }
+            cv.drawText(if (f >= 1f && of > 0) "🌟" else big, s / 2f, s / 2f + 14f, t)
+            t.textSize = 27f; t.typeface = android.graphics.Typeface.DEFAULT; t.color = 0xE6FFFFFF.toInt()
+            cv.drawText(if (f >= 1f && of > 0) "$big ✓" else small, s / 2f, s / 2f + 54f, t)
+            return b
         }
 
         /** Un petit mot d'encouragement, qui change chaque jour. */

@@ -1746,12 +1746,12 @@ if(API&&!IN_CLAUDE){loadCfg().then(()=>{render();stravaPull();healthPull(true);n
 /* ---------- install help ---------- */
 let IN_CLAUDE_WAIT=!!(window.claude&&window.claude.use);
 let deferredPrompt=null;
-const APP_LAST='1.3';
+const APP_LAST='1.4';
 const verLt=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)<(y[i]||0)}return false};
 function appUpdateHTML(){
  if(!NATIVE||view!=='aujourdhui')return '';let v='1';try{v=NATIVE.version()}catch(e){}
  if(!verLt(v,APP_LAST)||lsGet('cap2027.updx')===APP_LAST)return '';
- return `<div class="notif"><span class="logo">${gl('up',20).replace('currentColor','#fff')}</span><div class="nb"><div class="nh">Mise à jour ${APP_LAST}</div><b>Nouvelle version de l’appli</b><p>Nouveau widget : tes résolutions, tes pas, tes points et un petit mot d’encouragement, sur une terre qui sèche si tu lâches. Installe-la par-dessus : tes données restent.</p><a class="go" href="${APK_URL}" style="display:inline-block;text-decoration:none;text-align:center">Mettre à jour</a></div><button class="x" type="button" id="updx" aria-label="Plus tard"><svg width="12" height="12" viewBox="0 0 12 12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M2 2l8 8M10 2l-8 8"/></svg></button></div>`;
+ return `<div class="notif"><span class="logo">${gl('up',20).replace('currentColor','#fff')}</span><div class="nb"><div class="nh">Mise à jour ${APP_LAST}</div><b>Nouvelle version de l’appli</b><p>Nouveau widget en couleurs : un anneau qui se remplit avec tes résolutions, des barres pour tes pas et tes points, des pastilles dorées pour chaque réussite et un petit mot d’encouragement. Installe-la par-dessus : tes données restent.</p><a class="go" href="${APK_URL}" style="display:inline-block;text-decoration:none;text-align:center">Mettre à jour</a></div><button class="x" type="button" id="updx" aria-label="Plus tard"><svg width="12" height="12" viewBox="0 0 12 12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M2 2l8 8M10 2l-8 8"/></svg></button></div>`;
 }
 function installHTML(){
  if(NATIVE)return appUpdateHTML();
