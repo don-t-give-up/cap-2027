@@ -1302,7 +1302,7 @@ function statsHTML(S){
 
 const LG_MAX=20;
 // Tout le monde entre d'office dans le classement de tout le monde, avec un pseudo proposé (jamais le prénom), modifiable.
-const PS_A=['Tornade','Panda','Fusée','Comète','Tigre','Faucon','Éclair','Koala','Lynx','Phénix','Dauphin','Renard','Cobra','Orage','Volcan','Zèbre','Lion','Aigle','Étoile','Turbo'];
+const PS_A=['Panda','Fusée','Comète','Tigre','Faucon','Éclair','Koala','Lynx','Phénix','Dauphin','Renard','Cobra','Orage','Volcan','Zèbre','Lion','Aigle','Étoile','Turbo'];
 const psSuggest=()=>PS_A[Math.floor(Math.random()*PS_A.length)]+Math.floor(Math.random()*90+10);
 let psBusy=false;
 async function ensurePseudo(pref){
@@ -1368,7 +1368,7 @@ function pseudoHTML(){
  const col=prof.pcolor||PCOL[0];
  return `<h2>Mon pseudo <small>pour le classement</small></h2><div class="panel psf">
   <p class="note" style="margin:0">C’est le seul nom que les autres verront. Ne mets pas ton nom de famille.</p>
-  <div class="row2"><input id="ps-in" maxlength="16" placeholder="Ex. : Tornade75" value="${esc(prof.pseudo||'')}" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Mon pseudo"><button class="go2" type="button" id="ps-save">${prof.pseudo?'Modifier':'Entrer dans le classement'}</button></div>
+  <div class="row2"><input id="ps-in" maxlength="16" placeholder="Ton pseudo" value="${esc(prof.pseudo||'')}" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Mon pseudo"><button class="go2" type="button" id="ps-save">${prof.pseudo?'Modifier':'Entrer dans le classement'}</button></div>
   ${avEditor()}
   ${psErr?`<p class="pserr">${esc(psErr)}</p>`:''}
   ${prof.pseudo?`<button type="button" id="ps-leave" class="linkb">Quitter le classement</button>`:''}
@@ -1406,7 +1406,7 @@ async function inviteLeague(code,name){
  try{if(navigator.share){await navigator.share({title:'Cap 2027',text:txt,url});return}}catch(e){if(e&&e.name==='AbortError')return}
  try{await navigator.clipboard.writeText(txt+' '+url);toast('Invitation copiée. Colle-la dans un message.')}catch(e){toast('Code : '+code)}
 }
-// Invitations reçues : « Tornade75 t'invite dans sa ligue », avec Rejoindre / Non merci.
+// Invitations reçues : « X t'invite dans sa ligue », avec Rejoindre / Non merci.
 function invCards(){
  if(IN_CLAUDE||!BOARD||!prof.pseudo||!(BOARD.inv||[]).length)return '';
  return BOARD.inv.map(i=>`<div class="invc"><span class="lgi">👥</span><div><b>${esc(i.p)} t’invite dans sa ligue « ${esc(i.n)} »</b><small>${i.size} membre${i.size>1?'s':''} · un classement rien qu’entre vous. Tes points comptent partout.</small><div class="invb"><button type="button" class="go" data-invok="${esc(i.code)}">Rejoindre</button><button type="button" class="ghost" data-invno="${esc(i.code)}">Non merci</button></div></div></div>`).join('');
