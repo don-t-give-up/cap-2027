@@ -1755,6 +1755,8 @@ if(API&&!IN_CLAUDE){loadCfg().then(()=>{render();stravaPull();healthPull(true);n
 let IN_CLAUDE_WAIT=!!(window.claude&&window.claude.use);
 let deferredPrompt=null;
 const APP_LAST='1.7';
+/* « ?v= » : l'adresse de téléchargement garde l'ancien fichier jusqu'à 5 minutes ; avec le numéro de version, on a toujours le bon. */
+const apkExt=()=>APK_EXT+'?v='+APP_LAST;
 const verLt=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)<(y[i]||0)}return false};
 /* Mise à jour de l'appli Android. Depuis la 1.5 : un toucher télécharge dans l'appli (barre de progression) puis ouvre « Installer ».
    Les versions plus anciennes passent par le navigateur du téléphone. */
@@ -1766,14 +1768,14 @@ function updBody(){const st=updSt&&updSt.st,p=updSt&&updSt.p||0;
  if(st==='perm')return `<p class="updt">Android te demande d’autoriser Cap 2027 à installer sa mise à jour : active <b>Autoriser</b>, puis reviens ici. L’installation reprend toute seule.</p>`;
  if(st==='perm_no')return `<p class="updt">Il faut activer <b>Autoriser</b> pour installer la mise à jour.</p><button class="go" type="button" id="updgo">Réessayer</button>`;
  if(st==='same')return `<p class="updt">Tu as déjà la dernière version 👍</p>`;
- if(st==='err')return `<p class="updt">Le téléchargement n’a pas marché. Vérifie ta connexion et réessaie.</p><button class="go" type="button" id="updgo">Réessayer</button> <a class="updalt" href="${APK_EXT}">ou par le navigateur</a>`;
+ if(st==='err')return `<p class="updt">Le téléchargement n’a pas marché. Vérifie ta connexion et réessaie.</p><button class="go" type="button" id="updgo">Réessayer</button> <a class="updalt" href="${apkExt()}">ou par le navigateur</a>`;
  return canUpd()?`<button class="go" type="button" id="updgo">Mettre à jour</button>`
-  :`<a class="go" href="${APK_EXT}" style="display:inline-flex;align-items:center;justify-content:center;text-decoration:none">Mettre à jour</a><p class="updt">Le téléchargement s’ouvre dans ton navigateur : touche ensuite le fichier <b>cap2027.apk</b> pour l’installer. Les prochaines mises à jour se feront en un toucher.</p>`}
-function updPaint(){const b=$('updb');if(!b)return;b.innerHTML=updBody();$('updgo')&&($('updgo').onclick=()=>{updSt={st:'dl',p:0};updPaint();try{NATIVE.update(APK_EXT)}catch(e){updSt={st:'err'};updPaint()}})}
+  :`<a class="go" href="${apkExt()}" style="display:inline-flex;align-items:center;justify-content:center;text-decoration:none">Mettre à jour</a><p class="updt">Le téléchargement s’ouvre dans ton navigateur : touche ensuite le fichier <b>cap2027.apk</b> que tu viens de télécharger (le plus récent) pour l’installer. Les prochaines mises à jour se feront en un toucher.</p>`}
+function updPaint(){const b=$('updb');if(!b)return;b.innerHTML=updBody();$('updgo')&&($('updgo').onclick=()=>{updSt={st:'dl',p:0};updPaint();try{NATIVE.update(apkExt())}catch(e){updSt={st:'err'};updPaint()}})}
 function appUpdateHTML(){
  if(!NATIVE||view!=='aujourdhui')return '';let v='1';try{v=NATIVE.version()}catch(e){}
  if(!verLt(v,APP_LAST)||lsGet('cap2027.updx')===APP_LAST)return '';
- return `<div class="notif"><span class="logo">${gl('up',20).replace('currentColor','#fff')}</span><div class="nb"><div class="nh">Mise à jour ${APP_LAST}</div><b>Nouvelle version de l’appli</b><p>Le widget a maintenant sa phrase de motivation du jour, bien visible 💬, au-dessus de la liste de tes résolutions et de tes tâches. Agrandis-le sur ton écran pour en voir plus. Tes données restent.</p><div id="updb">${updBody()}</div></div><button class="x" type="button" id="updx" aria-label="Plus tard"><svg width="12" height="12" viewBox="0 0 12 12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M2 2l8 8M10 2l-8 8"/></svg></button></div>`;
+ return `<div class="notif"><span class="logo">${gl('up',20).replace('currentColor','#fff')}</span><div class="nb"><div class="nh">Mise à jour ${APP_LAST} · tu as la ${esc(v)}</div><b>Nouvelle version de l’appli</b><p>Le widget a maintenant sa phrase de motivation du jour, bien visible 💬, au-dessus de la liste de tes résolutions et de tes tâches. Agrandis-le sur ton écran pour en voir plus. Tes données restent.</p><div id="updb">${updBody()}</div></div><button class="x" type="button" id="updx" aria-label="Plus tard"><svg width="12" height="12" viewBox="0 0 12 12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M2 2l8 8M10 2l-8 8"/></svg></button></div>`;
 }
 function installHTML(){
  if(NATIVE)return appUpdateHTML();
