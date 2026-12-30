@@ -119,6 +119,11 @@ class MainActivity : ComponentActivity() {
                 openExternal(u); return true
             }
         }
+        // Un lien vers l'appli (.apk) : on la met à jour nous-mêmes, au lieu de ne rien faire. Les autres fichiers vont au navigateur.
+        web.setDownloadListener { url, _, cd, mime, _ ->
+            val apk = mime == "application/vnd.android.package-archive" || url.substringBefore('?').endsWith(".apk") || (cd ?: "").contains(".apk")
+            if (apk && Updater.allowed(url)) Updater.start(this, url) else openExternal(Uri.parse(url))
+        }
         web.webChromeClient = object : WebChromeClient() {
             override fun onShowFileChooser(v: WebView, cb: ValueCallback<Array<Uri>>, p: FileChooserParams): Boolean {
                 fileCallback?.onReceiveValue(null); fileCallback = cb
@@ -143,6 +148,7 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         web.evaluateJavascript("window.capNativeResume&&window.capNativeResume()", null)
+        Updater.resume(this)
     }
 }
 

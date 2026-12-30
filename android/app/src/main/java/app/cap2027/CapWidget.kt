@@ -51,7 +51,7 @@ class CapWidget : AppWidgetProvider() {
             v.setImageViewResource(R.id.w_bg, EARTH[crk.coerceIn(0, 4)])
             // Anneau : résolutions tenues aujourd'hui (ou les points, s'il n'y a pas encore de résolution).
             v.setImageViewBitmap(R.id.w_ring, if (rs.isNotEmpty()) ring(held, rs.size, "$held/${rs.size}", "tenues") else ring(pts, goal, "$pts", "/ $goal pts"))
-            v.setTextViewText(R.id.w_msg, message(st != null, crk, held, rs.size, name, dayOk, steps != null && steps >= sgoal, todayD.dayOfYear))
+            v.setTextViewText(R.id.w_msg, message(st != null, crk, held, rs.size, name, dayOk, steps != null && steps >= sgoal, todayD.dayOfYear, rs.firstOrNull { !it.ok }?.t ?: ""))
             v.setTextViewText(R.id.w_badge, (if (streak > 0) "🔥 $streak j" else "🔥 0 j") + if (dayOk) "  ⭐" else "")
             v.setInt(R.id.w_badge, "setBackgroundResource", if (dayOk) R.drawable.w_pill_gold else R.drawable.w_pill)
             if (steps != null) {
@@ -93,20 +93,21 @@ class CapWidget : AppWidgetProvider() {
             return b
         }
 
-        /** Un petit mot d'encouragement, qui change chaque jour. */
-        internal fun message(started: Boolean, crk: Int, held: Int, total: Int, name: String, dayOk: Boolean, stepsOk: Boolean, doy: Int): String {
+        /** Un petit mot d'encouragement, qui change chaque jour ; il cite la prochaine résolution à tenir. */
+        internal fun message(started: Boolean, crk: Int, held: Int, total: Int, name: String, dayOk: Boolean, stepsOk: Boolean, doy: Int, next: String = ""): String {
             val n = if (name.isNotEmpty()) " $name" else ""
-            fun pick(vararg l: String) = l[doy % l.size]
+            val nx = next.trim().let { if (it.length > 24) it.take(23).trimEnd() + "…" else it }
+            fun pick(vararg l: String) = l.filter { it.isNotEmpty() }.let { it[doy % it.size] }
+            fun withNext(s: String) = if (nx.isNotEmpty()) s else ""
             return when {
-                !started -> "Bienvenue sur Cap 2027 🌱"
-                total == 0 -> pick("Note tes résolutions 2027 🌱", "Une résolution, et c’est parti 🌱")
-                crk >= 4 -> pick("Tout sec ? 1 résolution suffit 💧", "Rien n’est perdu, arrose-la 💧")
-                crk == 3 -> pick("Ta terre a soif : 1 résolution 💧", "Ça sèche fort, arrose vite 💧")
-                crk >= 1 -> pick("Ta terre sèche, arrose-la 💧", "Petit coup de mou ? On repart 🌱")
-                held >= total -> pick("Bravo$n, tout est tenu ! 🌟", "Quelle régularité$n ! ✨", "Journée parfaite$n 🌟")
-                held > 0 -> pick("Déjà $held sur $total, continue 💪", "Bien parti$n ! Encore ${total - held} 💪")
-                dayOk || stepsOk -> pick("Belle journée$n ! 🌱", "Tu bouges bien$n ! 💪")
-                else -> pick("Nouvelle journée$n, vas-y 💪", "Un petit pas, c’est gagné 🌱", "Ta terre est bien verte 🌱")
+                !started -> "Bienvenue sur Cap 2027 👋"
+                total == 0 -> pick("Ajoute tes résolutions 2027 ✍️", "Une résolution, et c’est parti 🚀")
+                held >= total -> pick("Bravo$n, tout est tenu ! 🌟", "Quelle régularité$n ! ✨", "Journée parfaite$n 🏆")
+                held > 0 -> pick("Déjà $held sur $total, continue 💪", "Encore ${total - held} et c’est gagné 🎯", withNext("Plus que « $nx » ! 🎯"))
+                crk >= 4 -> pick("Pas grave$n, tout se rattrape 💪", "On repart aujourd’hui ? 🚀", withNext("« $nx », juste aujourd’hui 💪"))
+                crk >= 1 -> pick("Allez$n, on s’y remet 💪", "Une résolution et c’est reparti 🚀", withNext("Et si tu faisais « $nx » ? 💪"))
+                dayOk || stepsOk -> pick("Belle journée$n ! 🎉", "Tu bouges bien$n ! 👟")
+                else -> pick("C’est parti$n ! 💪", "À toi de jouer$n 🎯", withNext("Aujourd’hui : « $nx » 💪"))
             }
         }
 

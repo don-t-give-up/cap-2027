@@ -48,6 +48,9 @@ class Bridge(private val a: MainActivity) {
         CapWidget.refresh(a)
     }
 
+    /** Mise à jour en un toucher : téléchargement dans l'appli, puis écran « Installer » d'Android. */
+    @JavascriptInterface fun update(url: String) { Updater.start(a, url) }
+
     @JavascriptInterface fun notifStatus(): Boolean = a.notifAllowed()
     @JavascriptInterface fun askNotif() { a.runOnUiThread { a.askNotif() } }
 

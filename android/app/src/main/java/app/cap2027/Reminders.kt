@@ -102,5 +102,9 @@ class ReminderReceiver : BroadcastReceiver() {
 }
 
 class BootReceiver : BroadcastReceiver() {
-    override fun onReceive(c: Context, i: Intent) { Reminders.schedule(c) }
+    override fun onReceive(c: Context, i: Intent) {
+        Reminders.schedule(c)
+        // Juste après une mise à jour : le widget prend tout de suite son nouveau look, et on efface le fichier téléchargé.
+        if (i.action == Intent.ACTION_MY_PACKAGE_REPLACED) { Updater.cleanup(c); runCatching { CapWidget.refresh(c) } }
+    }
 }

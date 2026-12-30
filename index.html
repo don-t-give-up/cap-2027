@@ -76,6 +76,8 @@ h2.late{color:var(--red)}
 .notif .nb{flex:1}
 .notif .nh{font-size:13px;color:var(--ink2)}
 .notif b{display:block;font-size:16px;margin:1px 0 2px}
+.updbar{height:10px;border-radius:6px;background:var(--sep);overflow:hidden;margin:10px 0 6px}.updbar i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,#10b981,#0ea5e9);transition:width .3s}
+.updt{font-size:13px;color:var(--ink2);margin:6px 0 0}.updt b{display:inline;font-size:inherit;margin:0;color:var(--ink)}.updalt{font-size:13px;margin-left:8px;color:var(--blue)}
 .notif p{margin:0;font-size:15px}
 .notif.warn b{color:var(--red)}
 .notif .x{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;color:var(--ink2);margin:-6px -6px 0 0}
@@ -797,7 +799,7 @@ function crackUpd(){
  const l=appCrack();document.body.dataset.crack=l;
  try{if(navigator.setAppBadge){if(l)navigator.setAppBadge(l);else navigator.clearAppBadge()}}catch(e){}
  const sz=l+':'+innerWidth+'x'+innerHeight;if(el.dataset.l!==sz){el.dataset.l=sz;el.innerHTML=earthSVG(l,innerWidth,innerHeight,.9)}
- if(crackPrev!==null&&crackPrev>=2&&l===0)celebrate({k:'Appli arrosée',t:'Ta terre reprend vie !',p:'Tu as tenu ta résolution aujourd’hui. Reviens demain pour qu’elle reste bien verte.',e:'🌱',c:'linear-gradient(135deg,#34d399,#0ea5e9)'});
+ if(crackPrev!==null&&crackPrev>=2&&l===0)celebrate({k:'Appli réparée',t:'Bravo, tu es de retour !',p:'Tu as tenu ta résolution aujourd’hui. Reviens demain pour garder ta série.',e:'💪',c:'linear-gradient(135deg,#34d399,#0ea5e9)'});
  crackPrev=l}
 function crackBanner(){const l=appCrack();if(!l)return '';
  const t=['','Aucune résolution tenue hier : ton appli se fissure.','2 jours sans tes résolutions : ton appli se fissure de partout.','3 jours sans tes résolutions : ton appli va craquer !','Ton appli a craqué. Tiens une résolution aujourd’hui pour la réparer.'][l];
@@ -1491,6 +1493,7 @@ window.capNative=m=>{
  else if(m.type==='sync'){if(m.ok)setTimeout(()=>healthPull(true),1200)}
  else if(m.type==='notif'){render();if(m.ok)toast('C’est fait : tes rappels arriveront à l’heure choisie')}
  else if(m.type==='saved')toast(m.ok?'Sauvegarde enregistrée':'Impossible d’enregistrer la sauvegarde');
+ else if(m.type==='upd'){updSt=m;if(m.st==='same')toast('Tu as déjà la dernière version 👍');if($('updb'))updPaint();else renderInstall()}
 };
 window.capNativeResume=()=>{nativeHealth();render()};
 let natLast='';
@@ -1748,12 +1751,26 @@ if(API&&!IN_CLAUDE){loadCfg().then(()=>{render();stravaPull();healthPull(true);n
 /* ---------- install help ---------- */
 let IN_CLAUDE_WAIT=!!(window.claude&&window.claude.use);
 let deferredPrompt=null;
-const APP_LAST='1.4';
+const APP_LAST='1.5';
 const verLt=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)<(y[i]||0)}return false};
+/* Mise à jour de l'appli Android. Depuis la 1.5 : un toucher télécharge dans l'appli (barre de progression) puis ouvre « Installer ».
+   Les versions plus anciennes passent par le navigateur du téléphone. */
+let updSt=null;
+const canUpd=()=>{try{return !!NATIVE&&typeof NATIVE.update==='function'}catch(e){return false}};
+function updBody(){const st=updSt&&updSt.st,p=updSt&&updSt.p||0;
+ if(st==='dl')return `<div class="updbar"><i style="width:${Math.max(4,p)}%"></i></div><p class="updt">Téléchargement… ${p} %</p>`;
+ if(st==='install')return `<div class="updbar"><i style="width:100%"></i></div><p class="updt">C’est prêt ! Touche <b>Mettre à jour</b> (ou <b>Installer</b>) dans la fenêtre d’Android. Tes données restent.</p>`;
+ if(st==='perm')return `<p class="updt">Android te demande d’autoriser Cap 2027 à installer sa mise à jour : active <b>Autoriser</b>, puis reviens ici. L’installation reprend toute seule.</p>`;
+ if(st==='perm_no')return `<p class="updt">Il faut activer <b>Autoriser</b> pour installer la mise à jour.</p><button class="go" type="button" id="updgo">Réessayer</button>`;
+ if(st==='same')return `<p class="updt">Tu as déjà la dernière version 👍</p>`;
+ if(st==='err')return `<p class="updt">Le téléchargement n’a pas marché. Vérifie ta connexion et réessaie.</p><button class="go" type="button" id="updgo">Réessayer</button> <a class="updalt" href="${APK_EXT}">ou par le navigateur</a>`;
+ return canUpd()?`<button class="go" type="button" id="updgo">Mettre à jour</button>`
+  :`<a class="go" href="${APK_EXT}" style="display:inline-flex;align-items:center;justify-content:center;text-decoration:none">Mettre à jour</a><p class="updt">Le téléchargement s’ouvre dans ton navigateur : touche ensuite le fichier <b>cap2027.apk</b> pour l’installer. Les prochaines mises à jour se feront en un toucher.</p>`}
+function updPaint(){const b=$('updb');if(!b)return;b.innerHTML=updBody();$('updgo')&&($('updgo').onclick=()=>{updSt={st:'dl',p:0};updPaint();try{NATIVE.update(APK_EXT)}catch(e){updSt={st:'err'};updPaint()}})}
 function appUpdateHTML(){
  if(!NATIVE||view!=='aujourdhui')return '';let v='1';try{v=NATIVE.version()}catch(e){}
  if(!verLt(v,APP_LAST)||lsGet('cap2027.updx')===APP_LAST)return '';
- return `<div class="notif"><span class="logo">${gl('up',20).replace('currentColor','#fff')}</span><div class="nb"><div class="nh">Mise à jour ${APP_LAST}</div><b>Nouvelle version de l’appli</b><p>Nouveau widget en couleurs : un anneau qui se remplit avec tes résolutions, des barres pour tes pas et tes points, des pastilles dorées pour chaque réussite et un petit mot d’encouragement. Installe-la par-dessus : tes données restent.</p><a class="go" href="${APK_EXT}" style="display:inline-block;text-decoration:none;text-align:center">Mettre à jour</a></div><button class="x" type="button" id="updx" aria-label="Plus tard"><svg width="12" height="12" viewBox="0 0 12 12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M2 2l8 8M10 2l-8 8"/></svg></button></div>`;
+ return `<div class="notif"><span class="logo">${gl('up',20).replace('currentColor','#fff')}</span><div class="nb"><div class="nh">Mise à jour ${APP_LAST}</div><b>Nouvelle version de l’appli</b><p>Le widget en couleurs (anneau des résolutions, barres de pas et de points, pastilles dorées), et les mises à jour en un toucher. Tes données restent.</p><div id="updb">${updBody()}</div></div><button class="x" type="button" id="updx" aria-label="Plus tard"><svg width="12" height="12" viewBox="0 0 12 12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M2 2l8 8M10 2l-8 8"/></svg></button></div>`;
 }
 function installHTML(){
  if(NATIVE)return appUpdateHTML();
@@ -1773,6 +1790,7 @@ function installHTML(){
 function renderInstall(){
  $('install').innerHTML=installHTML();
  $('updx')&&($('updx').onclick=()=>{try{localStorage.setItem('cap2027.updx',APP_LAST)}catch(e){}$('install').innerHTML=''});
+ updPaint();
  $('noinst')&&($('noinst').onclick=()=>{try{localStorage.setItem('cap2027.noinstall','1')}catch(e){}$('install').innerHTML=''});
  $('instb')&&($('instb').onclick=async()=>{const p=deferredPrompt;deferredPrompt=null;p.prompt();await p.userChoice.catch(()=>{});renderInstall()});
 }
