@@ -626,6 +626,8 @@ const NATIVE=window.CapApp||null;
 const ANDROID=/android/i.test(navigator.userAgent);
 const STANDALONE=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true||!!NATIVE;
 const APK_URL='https://cap2027.cap2027-resolution.workers.dev/apk';
+/* Dans l'appli Android, les liens vers nos propres adresses restent dans l'appli, qui ne sait pas télécharger : la mise à jour passe donc par une adresse que le téléphone ouvre dans son navigateur. */
+const APK_EXT='https://raw.githubusercontent.com/don-t-give-up/cap-2027/main/cap2027.apk';
 const IN_CLAUDE=!!(window.claude&&window.claude.use)||/claude/.test(location.hostname);
 
 const KINDS={tache:{n:'Tâche',c:'var(--blue)',xp:10},sport:{n:'Sport',c:'var(--pink)',xp:15},amelio:{n:'Amélioration',c:'var(--orange)',xp:10},objectif:{n:'Objectif 2027',c:'var(--purple)',xp:50}};
@@ -1751,7 +1753,7 @@ const verLt=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('
 function appUpdateHTML(){
  if(!NATIVE||view!=='aujourdhui')return '';let v='1';try{v=NATIVE.version()}catch(e){}
  if(!verLt(v,APP_LAST)||lsGet('cap2027.updx')===APP_LAST)return '';
- return `<div class="notif"><span class="logo">${gl('up',20).replace('currentColor','#fff')}</span><div class="nb"><div class="nh">Mise à jour ${APP_LAST}</div><b>Nouvelle version de l’appli</b><p>Nouveau widget en couleurs : un anneau qui se remplit avec tes résolutions, des barres pour tes pas et tes points, des pastilles dorées pour chaque réussite et un petit mot d’encouragement. Installe-la par-dessus : tes données restent.</p><a class="go" href="${APK_URL}" style="display:inline-block;text-decoration:none;text-align:center">Mettre à jour</a></div><button class="x" type="button" id="updx" aria-label="Plus tard"><svg width="12" height="12" viewBox="0 0 12 12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M2 2l8 8M10 2l-8 8"/></svg></button></div>`;
+ return `<div class="notif"><span class="logo">${gl('up',20).replace('currentColor','#fff')}</span><div class="nb"><div class="nh">Mise à jour ${APP_LAST}</div><b>Nouvelle version de l’appli</b><p>Nouveau widget en couleurs : un anneau qui se remplit avec tes résolutions, des barres pour tes pas et tes points, des pastilles dorées pour chaque réussite et un petit mot d’encouragement. Installe-la par-dessus : tes données restent.</p><a class="go" href="${APK_EXT}" style="display:inline-block;text-decoration:none;text-align:center">Mettre à jour</a></div><button class="x" type="button" id="updx" aria-label="Plus tard"><svg width="12" height="12" viewBox="0 0 12 12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M2 2l8 8M10 2l-8 8"/></svg></button></div>`;
 }
 function installHTML(){
  if(NATIVE)return appUpdateHTML();
