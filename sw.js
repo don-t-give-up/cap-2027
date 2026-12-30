@@ -1,5 +1,5 @@
 // Cap 2027 service worker: works offline and sends the morning and evening reminders.
-const CACHE = 'cap2027-v37';
+const CACHE = 'cap2027-v38';
 const FILES = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './icon-maskable.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
@@ -116,12 +116,29 @@ async function remind(push) {
   await c.put(key, new Response(d + slot));
   await self.registration.showNotification(title, { body, icon: 'icon-192.png', badge: 'icon-192.png', tag: 'cap2027' });
 }
+// Une invitation dans une ligue ? Le service nous réveille sans contenu : on lui demande ce qu'il y a de neuf.
+const API = 'https://cap2027.cap2027-resolution.workers.dev';
+async function invitePush() {
+  try {
+    const dev = await readKV('dev', '');
+    if (!/^[a-z0-9]{16,40}$/.test(dev || '')) return false;
+    const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 5000);
+    const j = await (await fetch(API + '/inv?id=' + dev, { signal: ac.signal, cache: 'no-store' })).json();
+    clearTimeout(tm);
+    const l = (j && j.list) || [];
+    if (!l.length) return false;
+    const more = l.length > 1 ? ' Et ' + (l.length - 1) + ' autre' + (l.length > 2 ? 's' : '') + ' invitation' + (l.length > 2 ? 's' : '') + '.' : '';
+    await self.registration.showNotification('👥 ' + l[0].p + ' t’invite dans sa ligue', { body: '« ' + l[0].n + ' » : un classement rien qu’entre vous. Ouvre Cap 2027 pour rejoindre.' + more, icon: 'icon-192.png', badge: 'icon-192.png', tag: 'cap2027-inv' });
+    return true;
+  } catch (e) { return false; }
+}
 async function onPush() {
   const t = await readKV('pushTest', 0);
   if (t && Date.now() - t < 5 * 60 * 1000) {
     await new Promise(res => { const r = indexedDB.open('cap2027', 1); r.onsuccess = () => { try { r.result.transaction('kv', 'readwrite').objectStore('kv').delete('pushTest'); } catch (e) {} res(); }; r.onerror = res; });
     return self.registration.showNotification('Les rappels sont activés', { body: 'Tu recevras ton message du matin, et un rappel le soir s’il reste des choses à faire.', icon: 'icon-192.png', badge: 'icon-192.png', tag: 'cap2027' });
   }
+  if (await invitePush()) return;
   return remind(true);
 }
 self.addEventListener('push', e => e.waitUntil(onPush()));

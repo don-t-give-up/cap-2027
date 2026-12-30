@@ -476,6 +476,43 @@ h2.late{color:var(--red)}
 .lgp input{flex:1 1 180px;height:46px;border:0;border-radius:12px;background:var(--fill);padding:0 14px;font-size:17px}
 .lgp .go2{height:46px;padding:0 20px;border-radius:23px;background:#f97316;color:#fff;font-weight:700;font-size:16px}
 .lgr .go2{height:36px;padding:0 14px;font-size:14px;border-radius:18px}
+.pickon{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:48px;margin:0 0 10px;border-radius:24px;background:linear-gradient(135deg,#f97316,#ec4899);color:#fff;font-weight:800;font-size:16px;box-shadow:0 6px 16px -8px #ec4899}
+.pickhint{margin:0 0 10px;font-size:14px;color:var(--ink2)}
+.brow.pk{cursor:pointer}.brow.pk.on{background:color-mix(in srgb,#ec4899 12%,transparent)}
+.pck{width:28px;height:28px;flex:none;border-radius:50%;border:2px solid var(--ink3);display:grid;place-items:center;color:transparent;font-weight:900;font-size:15px}
+.brow.pk.on .pck{background:#ec4899;border-color:#ec4899;color:#fff}
+.brow.pkme{opacity:.55}
+.pickbar{position:sticky;bottom:12px;z-index:5;display:flex;gap:8px;align-items:center;margin-top:12px;padding:8px;border-radius:30px;background:var(--card);box-shadow:0 10px 30px -10px rgba(0,0,0,.35)}
+.pickbar button{height:44px;border-radius:22px;font-weight:700;font-size:15px;margin:0}
+.pickbar .ghost{padding:0 16px;background:var(--fill);color:var(--ink)}
+.pickbar .go{flex:1;background:linear-gradient(135deg,#f97316,#ec4899)}
+#pks{position:fixed;inset:0;background:rgba(10,12,20,.6);display:none;place-items:end center;z-index:80;padding:12px}
+#pks.on{display:grid}
+.pkb{background:var(--card);border-radius:24px;padding:18px;display:grid;gap:10px;width:min(440px,100%);max-height:88vh;overflow:auto}
+.pkb .pkt{font-size:19px}
+.pkchips{display:flex;flex-wrap:wrap;gap:6px}
+.pkchips .chip{display:inline-flex;align-items:center;gap:2px;padding:4px 4px 4px 12px;border-radius:16px;background:color-mix(in srgb,#ec4899 14%,transparent);font-weight:650;font-size:14px}
+.pkchips .chip button{width:26px;height:26px;border-radius:50%;font-size:17px;color:var(--ink2)}
+.pkchips small{color:var(--ink2);font-size:14px}
+.pkb .row2{display:flex;gap:8px}.pkb .row2 input,.pkb #pk-name{flex:1;min-width:0;height:44px;border:0;border-radius:12px;background:var(--fill);padding:0 12px;font-size:16px;color:var(--ink)}
+.pkb .row2 .go2{height:44px;padding:0 16px;border-radius:22px;background:#ec4899;color:#fff;font-weight:700}
+.pkl{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:var(--fill);cursor:pointer}
+.pkl input{width:20px;height:20px;accent-color:#ec4899;flex:none}
+.pkl b{display:block}.pkl .pke{font-size:22px;line-height:1;flex:none}.pkl small{color:var(--ink2);font-size:13px}
+.pkb .hl2{margin:6px 0 0;font-weight:700}
+.pkb .pkres{margin:0;font-size:14px;color:var(--ink2)}
+.pkb .cropa{display:flex;gap:8px}.pkb .cropa button{flex:1;margin:0;height:46px;border-radius:23px;font-weight:700}
+.pkb .cropa .ghost{background:var(--fill);color:var(--ink)}
+.pkb .cropa .go{background:linear-gradient(135deg,#f97316,#ec4899);color:#fff}
+.pkb .pklink{background:none;color:var(--blue);font-weight:650;font-size:15px;padding:6px 0}
+.invc{display:flex;gap:12px;align-items:flex-start;background:linear-gradient(135deg,color-mix(in srgb,#f97316 16%,var(--card)),color-mix(in srgb,#ec4899 16%,var(--card)));border-radius:18px;padding:14px 16px;margin:12px 0;box-shadow:0 8px 20px -14px #ec4899}
+.invc .lgi{font-size:28px;line-height:1}
+.invc b{display:block;font-size:16px}.invc small{display:block;margin-top:3px;font-size:14px;color:var(--ink2)}
+.invc .invb{display:flex;gap:8px;margin-top:10px}.invc .invb button{height:40px;padding:0 18px;border-radius:20px;font-weight:700;font-size:15px;margin:0}
+.invc .invb .go{background:linear-gradient(135deg,#f97316,#ec4899);color:#fff}.invc .invb .ghost{background:var(--fill);color:var(--ink)}
+.invapp{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:18px;padding:14px 16px;margin:12px 0}
+.invapp>span{font-size:30px;line-height:1}.invapp div{flex:1;min-width:0}.invapp b{display:block;font-size:16px}.invapp small{display:block;font-size:14px;color:var(--ink2);margin-top:2px}
+.invapp button{height:42px;padding:0 18px;border-radius:21px;background:#2563eb;color:#fff;font-weight:700;font-size:15px;flex:none}
 .lgp .linkb{color:#dc2626;font-weight:600;background:none;font-size:14px}
 .pcs{display:flex;gap:10px;flex-wrap:wrap}
 .pcs button{width:40px;height:40px;border-radius:50%;border:3px solid transparent;box-shadow:inset 0 0 0 2px var(--card)}
@@ -514,6 +551,7 @@ h2.late{color:var(--red)}
 .rdel{width:36px;height:36px;border-radius:50%;color:var(--ink3);display:grid;place-items:center;flex:none}
 .rdel:hover{background:var(--fill);color:var(--red)}
 @media(max-width:760px){
+ .pickbar{bottom:calc(78px + env(safe-area-inset-bottom))}
  body{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
  aside{position:fixed;left:0;right:0;bottom:0;z-index:10;flex-direction:row;padding:4px 4px max(6px,env(safe-area-inset-bottom));border-right:0;border-top:.5px solid var(--sep);overflow:visible}
  aside .brand,aside .sync{display:none}
@@ -589,6 +627,7 @@ h2.late{color:var(--red)}
 <div id="cele" role="dialog" aria-modal="true" aria-labelledby="c-t"><div class="cc"><div class="medal" id="c-m"></div><small id="c-k"></small><h2 id="c-t"></h2><p id="c-p"></p><button class="go" id="c-b" type="button">Continuer</button></div></div>
 
 <div id="story" role="dialog" aria-modal="true" aria-label="Mon bilan"></div>
+<div id="pks" role="dialog" aria-modal="true" aria-label="Inviter dans ma ligue"></div>
 <div id="crop" role="dialog" aria-modal="true" aria-label="Recadrer ma photo"><div class="cropb"><b>Place ton visage dans le rond</b><div class="cropw"><canvas id="crop-cv" width="280" height="280"></canvas><i></i></div><label class="cropz">Zoom<input type="range" id="crop-z" min="1" max="3" step="0.01" value="1"></label><div class="cropa"><button type="button" class="ghost" id="crop-no">Annuler</button><button type="button" class="go" id="crop-ok">Enregistrer</button></div></div></div>
 <div id="onb"><div class="ob">
  <span class="logo"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 18.5l5-5.5 4 3 8-9.5"/><circle cx="20.5" cy="6.5" r="1.6" fill="#fff"/></svg></span>
@@ -892,7 +931,7 @@ try{Object.assign(prof,JSON.parse(localStorage.getItem(LP)||'{}'))}catch(e){}
 normProf();
 let idb=null;
 try{const r=indexedDB.open('cap2027',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>{idb=r.result;mirror()}}catch(e){}
-function mirror(){if(!idb)return;try{const s=idb.transaction('kv','readwrite').objectStore('kv');s.put([...tasks.values()],'tasks');s.put(prof,'profile')}catch(e){}}
+function mirror(){if(!idb)return;try{const s=idb.transaction('kv','readwrite').objectStore('kv');s.put([...tasks.values()],'tasks');s.put(prof,'profile');s.put(DEV,'dev')}catch(e){}}
 const cache=()=>{try{localStorage.setItem(LS,JSON.stringify([...tasks.values()]));localStorage.setItem(LP,JSON.stringify(prof))}catch(e){}mirror()};
 
 /* ---------- logic ---------- */
@@ -1344,6 +1383,56 @@ async function inviteLeague(code,name){
  try{if(navigator.share){await navigator.share({title:'Cap 2027',text:txt,url});return}}catch(e){if(e&&e.name==='AbortError')return}
  try{await navigator.clipboard.writeText(txt+' '+url);toast('Invitation copiée. Colle-la dans un message.')}catch(e){toast('Code : '+code)}
 }
+// Invitations reçues : « Tornade75 t'invite dans sa ligue », avec Rejoindre / Non merci.
+function invCards(){
+ if(IN_CLAUDE||!BOARD||!prof.pseudo||!(BOARD.inv||[]).length)return '';
+ return BOARD.inv.map(i=>`<div class="invc"><span class="lgi">👥</span><div><b>${esc(i.p)} t’invite dans sa ligue « ${esc(i.n)} »</b><small>${i.size} membre${i.size>1?'s':''} · un classement rien qu’entre vous. Tes points comptent partout.</small><div class="invb"><button type="button" class="go" data-invok="${esc(i.code)}">Rejoindre</button><button type="button" class="ghost" data-invno="${esc(i.code)}">Non merci</button></div></div></div>`).join('');
+}
+function invAppHTML(){
+ if(IN_CLAUDE)return '';
+ return `<div class="invapp"><span>📲</span><div><b>Invite tes proches sur Cap 2027</b><small>Ils installent l’appli, choisissent un pseudo, et tu peux les mettre dans ta ligue.</small></div><button type="button" data-invapp>Inviter</button></div>`;
+}
+// Choisir des joueurs dans le classement pour les inviter dans sa ligue.
+let PICK=null,pkCode='',pkErr='',pkRes='',pkBusy=false;
+function pickOpen(){
+ const ls=(BOARD&&BOARD.leagues)||[];
+ if(!ls.some(l=>l.code===pkCode))pkCode=ls.some(l=>l.code===LEAGUE)?LEAGUE:(ls[0]?ls[0].code:'');
+ pkErr='';pkRes='';pkPaint();$('pks').classList.add('on');
+}
+function pickClose(){$('pks').classList.remove('on')}
+function pkPaint(){
+ const ls=(BOARD&&BOARD.leagues)||[],sel=[...(PICK||[])],nm=$('pk-name')?$('pk-name').value:'';
+ $('pks').innerHTML=`<div class="pkb">
+  <b class="pkt">Inviter dans ma ligue</b>
+  <div class="pkchips">${sel.length?sel.map(p=>`<span class="chip">${esc(p)}<button type="button" data-unpick="${esc(p)}" aria-label="Retirer ${esc(p)}">×</button></span>`).join(''):'<small>Personne pour l’instant : choisis des joueurs dans le classement, ou tape un pseudo.</small>'}</div>
+  <div class="row2"><input id="pk-add" maxlength="16" placeholder="Ajouter un pseudo" autocomplete="off" spellcheck="false"><button type="button" class="go2" id="pk-addb">Ajouter</button></div>
+  <p class="hl2">Dans quelle ligue ?</p>
+  ${ls.map(l=>`<label class="pkl"><input type="radio" name="pkl" value="${esc(l.code)}"${pkCode===l.code?' checked':''}><span class="pke">👥</span><span><b>${esc(l.n)}</b><small>${l.size} membre${l.size>1?'s':''}</small></span></label>`).join('')}
+  ${ls.length<5?`<label class="pkl"><input type="radio" name="pkl" value=""${!pkCode?' checked':''}><span class="pke">➕</span><span><b>Nouvelle ligue</b><small>donne-lui un nom</small></span></label>${!pkCode?`<input id="pk-name" maxlength="30" placeholder="Ex. : La famille, Les potes du foot" value="${esc(nm)}">`:''}`:''}
+  ${pkRes?`<p class="pkres">${pkRes}</p>`:''}${pkErr?`<p class="pserr">${esc(pkErr)}</p>`:''}
+  <div class="cropa"><button type="button" class="ghost" id="pk-no">Fermer</button><button type="button" class="go" id="pk-send"${pkBusy?' disabled':''}>${pkBusy?'Envoi…':'Envoyer'}</button></div>
+  <button type="button" class="pklink" id="pk-link">📲 Pas encore l’appli ? Envoie le lien de la ligue</button>
+ </div>`;
+}
+async function pickSend(){
+ const to=[...(PICK||[])];if(!to.length){pkErr='Choisis au moins un joueur, ou tape son pseudo.';pkPaint();return}
+ pkBusy=true;pkErr='';pkPaint();
+ try{
+  let code=pkCode;
+  if(!code){const n=(($('pk-name')||{}).value||'').trim();if(n.length<2){pkErr='Donne un nom à ta nouvelle ligue.';return}
+   const j=await leagueOp({op:'create',name:n});if(!j){pkErr=lgErr;lgErr='';return}code=pkCode=j.code;LEAGUE=code;lsSet('cap2027.league',code)}
+  const r=await apiPost('/invite',{id:DEV,code,to}),j=await r.json();
+  if(!r.ok){pkErr=j.error||'Impossible pour l’instant.';return}
+  const sent=j.sent||[],skip=j.skip||[];
+  sent.forEach(p=>{for(const x of [...PICK])if(x.toLowerCase()===p.toLowerCase())PICK.delete(x)});
+  if(sent.length)toast(sent.length===1?'Invitation envoyée à '+sent[0]:sent.length+' invitations envoyées');
+  loadBoard(true);
+  if(!skip.length){PICK=null;pickClose();render();return}
+  pkRes=(sent.length?'✅ Envoyé à '+sent.map(esc).join(', ')+'.<br>':'')+skip.map(x=>'⚠️ '+esc(x.p)+' : '+esc(x.why)).join('<br>');
+  PICK=new Set(skip.map(x=>x.p));render();
+ }catch(e){pkErr='Pas de connexion. Réessaie dans un instant.'}
+ finally{pkBusy=false;if($('pks').classList.contains('on'))pkPaint()}
+}
 function boardHTML(){
  if(IN_CLAUDE||!API||!CFG||!CFG.board)return '';
  loadBoard();
@@ -1351,10 +1440,10 @@ function boardHTML(){
  const head=(LG?`<h2>Ligue « ${esc(LG.n)} » <small>points de l’année</small></h2>`:`<h2>Classement 2027 <small>points de l’année</small></h2>`)+leagueTabs();
  if(!prof.pseudo)return head+`<div class="board"><div class="brow"><span class="medal" style="background:#f97316;width:40px;height:40px">${gl('star',20)}</span><div class="nm">Entre dans le classement<small>Choisis un pseudo et une photo, et grimpe toute l’année.</small></div><a class="cta" href="#reglages">Choisir</a></div></div>`;
  if(!BOARD)return head+`<div class="board"><p class="bnote">Chargement du classement…</p></div>`;
- const L=BOARD.list.slice(0,20),me=BOARD.me;
+ const L=PICK?BOARD.list:BOARD.list.slice(0,20),me=BOARD.me;
  const mv=x=>x.isnew?'<span class="mv nw">nouveau</span>':x.move>0?`<span class="mv up">▲${x.move}</span>`:x.move<0?`<span class="mv dn">▼${-x.move}</span>`:'<span class="mv eq">=</span>';
  const sub=x=>[x.v?'<span class="ver">✓ vérifié</span>':'',x.champ?'🏆 Champion de la semaine':'',x.wpts?`+${x.wpts} cette semaine`:'',x.s>1?`🔥 ${x.s} j`:''].filter(Boolean).join(' · ');
- const row=x=>`<div class="brow${x.me?' me':''}${x.champ?' champ':''}"><span class="rk m${x.r}">${x.r||'–'}</span>${mv(x)}${avatar(x.p,x.c,38,x.a,x.crown)}<span class="nm">${esc(x.p)}${x.me?' (toi)':''}<small>${sub(x)}</small></span><span class="pt">${x.pts}</span></div>`;
+ const row=x=>PICK?`<div class="brow ${x.me?'pkme':'pk'}${PICK.has(x.p)?' on':''}"${x.me?'':` data-pick="${esc(x.p)}" role="checkbox" aria-checked="${PICK.has(x.p)}" tabindex="0"`}>${x.me?'<span class="pck"></span>':'<span class="pck">✓</span>'}${avatar(x.p,x.c,38,x.a,x.crown)}<span class="nm">${esc(x.p)}${x.me?' (toi)':''}<small>${x.pts} points${x.s>1?` · 🔥 ${x.s} j`:''}</small></span></div>`:`<div class="brow${x.me?' me':''}${x.champ?' champ':''}"><span class="rk m${x.r}">${x.r||'–'}</span>${mv(x)}${avatar(x.p,x.c,38,x.a,x.crown)}<span class="nm">${esc(x.p)}${x.me?' (toi)':''}<small>${sub(x)}</small></span><span class="pt">${x.pts}</span></div>`;
  let h=L.map(row).join('');
  if(me&&me.r&&!L.some(x=>x.me))h+=`<div class="bgap">…</div>`+row(me);
  if(!L.length)h=`<p class="bnote">${LG?'Personne dans la ligue pour l’instant. Invite ta famille et tes amis !':'Personne n’a encore marqué de points. Sois le premier !'}</p>`;
@@ -1362,7 +1451,9 @@ function boardHTML(){
  const ch=LG?[]:BOARD.champs||[];
  const champ=ch.length?`<div class="champs"><b>Champions de la semaine dernière</b><div class="pod">${ch.map(c=>`<div class="p${c.pos}"><span>${['','🥇','🥈','🥉'][c.pos]}</span><b>${esc(c.p)}</b><small>${c.pts} pts · +${[0,100,60,30][c.pos]} à dépenser</small></div>`).join('')}</div></div>`:'';
  const feed=(BOARD.feed||[]).length?`<h2>Ça bouge <small>qui double qui</small></h2><div class="board">${BOARD.feed.map(f=>`<div class="brow"><span class="mv up">▲</span><span class="nm"><b>${esc(f.a)}</b> vient de doubler <b>${esc(f.b)}</b><small>${ago(f.ts)}</small></span></div>`).join('')}</div>`:'';
- return head+champ+`<div class="board">${h}${tip?`<p class="bnote">${tip}</p>`:''}</div>
+ if(PICK)return head+`<p class="pickhint">Touche les joueurs à inviter dans ta ligue. Quelqu’un n’est pas dans la liste ? Tu pourras taper son pseudo.</p><div class="board">${h}</div><div class="pickbar"><button type="button" class="ghost" id="pick-off">Annuler</button><button type="button" class="go" id="pick-go">${PICK.size?`Inviter ${PICK.size} joueur${PICK.size>1?'s':''}`:'Inviter'}</button></div>`;
+ const pick=`<button type="button" class="pickon" id="pick-on">👥 Choisir des joueurs pour ma ligue</button>`;
+ return head+champ+pick+`<div class="board">${h}${tip?`<p class="bnote">${tip}</p>`:''}</div>
  <p class="note">Le 1er de chaque semaine devient <b>Champion de la semaine</b> : titre 🏆 et +100 points à dépenser (+60 et +30 pour les 2e et 3e). 7 jours de série = couronne 👑 sur ta photo.</p>`+feed;
 }
 function ago(ts){const m=Math.round((Date.now()-ts)/60000);return m<60?`il y a ${Math.max(1,m)} min`:m<1440?`il y a ${Math.round(m/60)} h`:`il y a ${Math.round(m/1440)} j`}
@@ -1592,7 +1683,7 @@ function render(){
  $('addt').hidden=view!=='agenda';
  let top='',h='';
  if(view==='aujourdhui'){
-  top=crackBanner()+resosHTML()+heroHTML(S)+extrasHTML(S);
+  top=invCards()+crackBanner()+resosHTML()+heroHTML(S)+extrasHTML(S);
   const late=overdue().filter(match).sort(sortT),it=todayItems().filter(match);
   h=group('En retard',late,true,'late')+group('À faire aujourd’hui',it.filter(t=>!rec(t)).sort(sortT),true)+group('Habitudes',it.filter(rec).sort(sortT),true);
   if(!h)h=tasks.size?`<div class="empty"><b>Rien de prévu aujourd’hui</b><p>Ajoute une chose, ou choisis une habitude.</p><div class="chips">${sugChips()}</div></div>`:`<div class="empty"><b>Commence par une chose</b><p>Coche-la pour gagner tes premiers points.</p><div class="chips">${sugChips()}</div></div>`;
@@ -1609,7 +1700,7 @@ function render(){
   }
   if(!h)h=`<div class="empty"><b>${q?'Rien ne correspond':'Rien ici pour l’instant'}</b><p>${lf.k==='objectif'?'Quels sont tes objectifs pour 2027 ? Chacun rapporte 50 points.':'Ajoute une chose ci-dessus.'}</p></div>`;
  } else if(view==='agenda'){top=agendaTop();h=agendaHTML()}
- else if(view==='succes')h=boardHTML()+leaguesHTML()+succesHTML(S);
+ else if(view==='succes')h=invCards()+boardHTML()+(PICK?'':leaguesHTML()+invAppHTML()+succesHTML(S));
  else if(view==='reglages')h=reglagesHTML(S);
  else h=statsHTML(S);
  $('top').innerHTML=top;$('list').innerHTML=h;crackUpd();
@@ -1690,6 +1781,15 @@ $('o-go').onclick=()=>{
 function maybeOnb(){if(!prof.onb&&!tasks.size&&!IN_CLAUDE_WAIT){renderOnb();$('onb').classList.add('on');if(NATIVE){$('o-xfer').hidden=false;$('o-codeb').onclick=()=>useXfer($('o-code').value)}}}
 
 /* ---------- events ---------- */
+$('pks').onclick=e=>{
+ if(e.target.id==='pks'||e.target.closest('#pk-no')){pickClose();return}
+ const u=e.target.closest('[data-unpick]');if(u){PICK&&PICK.delete(u.dataset.unpick);pkPaint();render();return}
+ if(e.target.closest('#pk-addb')){const v=$('pk-add').value.trim().replace(/\s+/g,' ');if(v.length<3){$('pk-add').focus();return}PICK=PICK||new Set();if(PICK.size>=10){pkErr='10 joueurs à la fois, c’est le maximum.'}else{PICK.add(v);pkErr=''}pkPaint();render();return}
+ if(e.target.closest('#pk-send')){if(!pkBusy)pickSend();return}
+ if(e.target.closest('#pk-link')){const l=((BOARD&&BOARD.leagues)||[]).find(x=>x.code===pkCode);l?inviteLeague(l.code,l.n):invite();return}
+};
+$('pks').onchange=e=>{if(e.target.name==='pkl'){pkCode=e.target.value;pkPaint();if(!pkCode&&$('pk-name'))$('pk-name').focus()}};
+$('pks').onkeydown=e=>{if(e.key==='Enter'&&e.target.id==='pk-add'){e.preventDefault();$('pk-addb').click()}else if(e.key==='Escape')pickClose()};
 $('list').onclick=e=>{
  const s=e.target.closest('[data-sug]');if(s){const[t,k,r]=SUG[+s.dataset.sug];create(t,{kind:k,repeat:r,...(r==='none'?{}:{due:''})});toast('Ajouté : '+t);return}
  const ch=e.target.closest('[data-chest]');if(ch){const d=today();if(!prof.chests[d]){const x=10+Math.floor(Math.random()*21);prof.chests[d]=x;saveProf();render();celebrate({k:'Coffre du jour',t:'+'+x+' points bonus',p:'Reviens demain : un nouveau coffre t’attend si tu valides ta journée.',g:'chest',c:'linear-gradient(135deg,#f59e0b,#f97316)'})}return}
@@ -1706,6 +1806,13 @@ $('list').onclick=e=>{
  const sl=e.target.closest('[data-sl]');if(sl){const d=today(),c={...(prof.checkins[d]||{})};const cur=c.sleep===undefined||c.sleep===''?prof.sleepGoal:+c.sleep+ +sl.dataset.sl;c.sleep=Math.max(0,Math.min(14,cur));prof.checkins[d]=c;saveProf();render();return}
  const lg=e.target.closest('[data-lg]');if(lg){LEAGUE=lg.dataset.lg;lsSet('cap2027.league',LEAGUE||null);loadBoard(true);render();return}
  const li=e.target.closest('[data-lginv]');if(li){inviteLeague(li.dataset.lginv,li.dataset.lgn);return}
+ const ik=e.target.closest('[data-invok]');if(ik){const c=ik.dataset.invok;if(BOARD)BOARD.inv=(BOARD.inv||[]).filter(i=>i.code!==c);joinLeague(c);return}
+ const ino=e.target.closest('[data-invno]');if(ino){const c=ino.dataset.invno;if(BOARD)BOARD.inv=(BOARD.inv||[]).filter(i=>i.code!==c);render();apiPost('/invite',{id:DEV,op:'no',code:c}).catch(()=>{});return}
+ if(e.target.closest('[data-invapp]')){invite();return}
+ if(e.target.closest('#pick-on')){PICK=new Set();render();return}
+ if(e.target.closest('#pick-off')){PICK=null;render();return}
+ if(e.target.closest('#pick-go')){pickOpen();return}
+ const pk=e.target.closest('[data-pick]');if(pk&&PICK){const p=pk.dataset.pick;PICK.has(p)?PICK.delete(p):PICK.size<10?PICK.add(p):toast('10 joueurs à la fois, c’est le maximum');render();return}
  const ll=e.target.closest('[data-lgleave]');if(ll){if(confirm('Quitter cette ligue ?'))leagueOp({op:'leave',code:ll.dataset.lgleave}).then(j=>{if(j){if(LEAGUE===ll.dataset.lgleave){LEAGUE='';lsSet('cap2027.league',null)}loadBoard(true);render()}});return}
  if(e.target.id==='lg-create'){const n=$('lg-name').value.trim();leagueOp({op:'create',name:n}).then(j=>{if(j){LEAGUE=j.code;lsSet('cap2027.league',j.code);toast('Ta ligue est créée ! Invite ta famille et tes amis.');loadBoard(true);render()}});return}
  if(e.target.id==='lg-join'){joinLeague($('lg-code').value);return}
@@ -1716,7 +1823,7 @@ $('list').onclick=e=>{
  const r=e.target.closest('.row');if(!r)return;
  const c=e.target.closest('[data-act=t]');if(c)toggle(r.dataset.id,c);else openSheet(r.dataset.id);
 };
-$('list').onkeydown=e=>{const r=e.target.closest('.row');if(r&&e.target===r&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openSheet(r.dataset.id)}};
+$('list').onkeydown=e=>{const pk=e.target.closest('[data-pick]');if(pk&&e.target===pk&&(e.key==='Enter'||e.key===' ')){e.preventDefault();pk.click();return}const r=e.target.closest('.row');if(r&&e.target===r&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openSheet(r.dataset.id)}};
  $('top').onkeydown=e=>{if(e.key==='Enter'&&e.target.id==='rs-t'){e.preventDefault();addReso(e.target.value)}};
 $('top').onclick=e=>{
  if(e.target.closest('[data-rmpush]')){pushOn();return}
@@ -1737,7 +1844,7 @@ $('top').onclick=e=>{
  const cd=e.target.closest('[data-cdel]');if(cd){if(confirm('Supprimer ce compteur ?')){prof.counters=(prof.counters||[]).filter(c=>c.id!==cd.dataset.cdel);saveProf();render()}return}
  if(e.target.id==='c-edit'){cEdit=!cEdit;render();return}
  if(e.target.id==='c-new'){cEmo=$('c-emo').value;addCounter(cEmo,$('c-name').value,$('c-goal').value);return}
- const fw=e.target.closest('[data-chest],[data-mood],[data-sl]');if(fw){$('list').onclick({target:fw});return}
+ const fw=e.target.closest('[data-chest],[data-mood],[data-sl],[data-invok],[data-invno]');if(fw){$('list').onclick({target:fw});return}
  const k=e.target.closest('[data-k]');if(k){lf.k=k.dataset.k;render();return}
  const s=e.target.closest('[data-s]');if(s){lf.s=s.dataset.s;render()}
 };
