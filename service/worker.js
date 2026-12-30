@@ -12,6 +12,20 @@ const CORS = {
 };
 const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { 'content-type': 'application/json', ...CORS } });
 const LG_IN = 20, LG_OWN = 10; // ligues : 20 en tout par personne, dont 10 créées (garde-fou contre les abus)
+const ADMIN = `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Cap 2027 · Mes joueurs</title>
+<style>body{margin:0;font:15px system-ui,sans-serif;background:#f2f5ff;color:#0b1633}header{background:linear-gradient(135deg,#2563eb,#7c3aed);color:#fff;padding:22px 18px}h1{margin:0;font-size:24px}header p{margin:4px 0 0;opacity:.85}
+.k{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;padding:14px}.k div{background:#fff;border-radius:16px;padding:12px 14px}.k b{display:block;font-size:26px}.k small{color:#5b6684}
+table{width:calc(100% - 28px);margin:0 14px 24px;border-collapse:collapse;background:#fff;border-radius:16px;overflow:hidden}th,td{padding:10px 12px;text-align:left;border-bottom:1px solid #e8ecf7}th{font-size:13px;color:#5b6684;background:#f7f9ff}td.n{text-align:right;font-variant-numeric:tabular-nums}.no{color:#9aa3bd;font-style:italic}
+#q{margin:0 14px 10px;width:calc(100% - 28px);box-sizing:border-box;height:44px;border:0;border-radius:12px;padding:0 14px;font-size:16px}</style></head><body>
+<header><h1>Mes joueurs</h1><p>Page privée du créateur de Cap 2027. Ne partage pas ce lien.</p></header>
+<div class="k" id="k"></div><input id="q" placeholder="Chercher un pseudo ou un prénom"><table><thead><tr><th>Pseudo</th><th>Prénom</th><th>Arrivé le</th><th>Points 2027</th><th>Série</th><th>Ligues</th></tr></thead><tbody id="t"></tbody></table>
+<script>const k=new URLSearchParams(location.search).get('k');const el=(t,x,c)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e};
+const day=ms=>ms?new Date(ms).toLocaleDateString('fr-FR',{day:'numeric',month:'short'})+' '+new Date(ms).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}):'—';
+Promise.all([fetch('/stats?k='+encodeURIComponent(k)).then(r=>r.json()),fetch('/players?k='+encodeURIComponent(k)).then(r=>r.json())]).then(([s,p])=>{
+ const K=document.getElementById('k');[[s.appli_android_telechargee,'téléchargements Android'],[p.length,'joueurs'],[p.filter(x=>x.fname).length,'prénoms partagés'],[s.actifs_24h,'appareils actifs 24 h'],[s.ligues,'ligues']].forEach(([v,l])=>{const d=el('div');d.append(el('b',v==null?'—':v),el('small',l));K.append(d)});
+ const T=document.getElementById('t'),draw=q=>{T.textContent='';p.filter(x=>!q||((x.pseudo||'')+' '+(x.fname||'')).toLowerCase().includes(q)).forEach(x=>{const r=el('tr');r.append(el('td',x.pseudo||'—'),el('td',x.fname||'non partagé',x.fname?'':'no'),el('td',day(x.first)),el('td',x.ypts||0,'n'),el('td',x.streak?x.streak+' j':'—','n'),el('td',x.lg||0,'n'));T.append(r)})};
+ draw('');document.getElementById('q').oninput=e=>draw(e.target.value.trim().toLowerCase());
+}).catch(()=>{document.body.append(el('p','Lien invalide.'))});</script></body></html>`;
 const okId = id => typeof id === 'string' && /^[a-z0-9]{16,40}$/.test(id);
 const toMin = s => { const [h, m] = String(s || '').split(':').map(Number); return (h || 0) * 60 + (m || 0); };
 const b64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -101,6 +115,8 @@ export class Hub extends DurableObject {
     this.sql.exec('CREATE INDEX IF NOT EXISTS lmem_id ON lmem(id)');
     try { this.sql.exec('ALTER TABLE users ADD COLUMN photo TEXT'); } catch (e) {}
     try { this.sql.exec('ALTER TABLE users ADD COLUMN hlast INTEGER DEFAULT 0'); } catch (e) {}
+    // Prénom, seulement si la personne a accepté de le partager avec le créateur de l'appli (jamais montré aux autres joueurs).
+    try { this.sql.exec('ALTER TABLE users ADD COLUMN fname TEXT'); } catch (e) {}
     ctx.blockConcurrencyWhile(() => this.migrate());
   }
   async migrate() {
@@ -116,7 +132,7 @@ export class Hub extends DurableObject {
   }
   get(id) { return this.sql.exec('SELECT * FROM users WHERE id=?', id).toArray()[0] || null; }
   ensure(id) { this.sql.exec('INSERT OR IGNORE INTO users (id, upd) VALUES (?, ?)', id, Date.now()); return this.get(id); }
-  tidy(id) { this.sql.exec('DELETE FROM users WHERE id=? AND sub IS NULL AND strava IS NULL AND pseudo IS NULL AND photo IS NULL AND (hlast IS NULL OR hlast=0)', id); }
+  tidy(id) { this.sql.exec('DELETE FROM users WHERE id=? AND sub IS NULL AND strava IS NULL AND pseudo IS NULL AND photo IS NULL AND fname IS NULL AND (hlast IS NULL OR hlast=0)', id); }
 
   async tick() {
     const env = this.env;
@@ -290,6 +306,14 @@ export class Hub extends DurableObject {
     const strava = !!(env.STRAVA_ID && env.STRAVA_SECRET);
     if (path === '/tick' && req.headers.get('x-cron') === '1') { await this.tick(); return json({ ok: true }); }
     if (path === '/cfg') return json({ push: true, strava, board: true, key: env.VAPID_PUB });
+    if (path === '/admin' || path === '/players') {
+      // Page du créateur de l'appli : protégée par la clé, jamais visible des joueurs.
+      if (!env.STATS_KEY || url.searchParams.get('k') !== env.STATS_KEY) return json({ error: 'clé' }, 403);
+      if (path === '/players') return json(this.sql.exec(`SELECT u.pseudo, u.fname, u.ypts, u.streak, u.photo IS NOT NULL AS ph, d.first, d.last,
+        (SELECT COUNT(*) FROM lmem m WHERE m.id=u.id) AS lg FROM users u LEFT JOIN devices d ON d.id=u.id
+        WHERE u.pseudo IS NOT NULL OR u.fname IS NOT NULL ORDER BY COALESCE(d.first, u.upd) DESC LIMIT 2000`).toArray());
+      return new Response(ADMIN, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex', 'referrer-policy': 'no-referrer' } });
+    }
     if (path === '/stats') {
       if (!env.STATS_KEY || url.searchParams.get('k') !== env.STATS_KEY) return json({ error: 'clé' }, 403);
       const now = Date.now(), c = (q, ...a) => this.sql.exec(q, ...a).one().n;
@@ -411,6 +435,12 @@ export class Hub extends DurableObject {
           if (st === 404 || st === 410) this.sql.exec('UPDATE users SET sub=NULL WHERE id=?', t.id);
         }
         return json({ ok: true, sent, skip, left: Math.max(0, left) });
+      }
+      if (path === '/name') {
+        const f = b.fname == null ? null : String(b.fname).replace(/[<>"'`\\]/g, '').replace(/\s+/g, ' ').trim().slice(0, 30) || null;
+        if (f) { this.ensure(id); this.sql.exec('UPDATE users SET fname=? WHERE id=?', f, id); }
+        else { this.sql.exec('UPDATE users SET fname=NULL WHERE id=?', id); this.tidy(id); }
+        return json({ ok: true });
       }
       if (path === '/unsub') { this.sql.exec('UPDATE users SET sub=NULL WHERE id=?', id); this.tidy(id); return json({ ok: true }); }
 
