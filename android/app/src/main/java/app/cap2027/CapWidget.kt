@@ -58,14 +58,16 @@ class CapWidget : AppWidgetProvider() {
             val v = RemoteViews(c.packageName, R.layout.widget)
             v.setImageViewResource(R.id.w_bg, EARTH[crk.coerceIn(0, 4)])
             if (compact && android.os.Build.VERSION.SDK_INT >= 31) {
-                // Petit widget : l'en-tête tient sur une ligne pour laisser la place à la liste.
-                v.setViewLayoutWidth(R.id.w_ring, 38f, android.util.TypedValue.COMPLEX_UNIT_DIP)
-                v.setViewLayoutHeight(R.id.w_ring, 38f, android.util.TypedValue.COMPLEX_UNIT_DIP)
+                // Petit widget : le titre tient sur une ligne et la phrase de motivation reste bien visible ; on cache l'anneau et les barres.
+                v.setViewVisibility(R.id.w_ring, android.view.View.GONE)
                 v.setViewVisibility(R.id.w_bars, android.view.View.GONE)
-                v.setInt(R.id.w_msg, "setMaxLines", 2)
-                v.setTextViewTextSize(R.id.w_msg, android.util.TypedValue.COMPLEX_UNIT_SP, 13.5f)
-                v.setViewLayoutMargin(R.id.w_listbox, RemoteViews.MARGIN_TOP, 6f, android.util.TypedValue.COMPLEX_UNIT_DIP)
+                v.setInt(R.id.w_msg, "setMaxLines", 1)
+                v.setTextViewTextSize(R.id.w_msg, android.util.TypedValue.COMPLEX_UNIT_SP, 14f)
+                v.setTextViewTextSize(R.id.w_quote, android.util.TypedValue.COMPLEX_UNIT_SP, 13f)
+                v.setViewLayoutMargin(R.id.w_quote, RemoteViews.MARGIN_TOP, 5f, android.util.TypedValue.COMPLEX_UNIT_DIP)
+                v.setViewLayoutMargin(R.id.w_listbox, RemoteViews.MARGIN_TOP, 5f, android.util.TypedValue.COMPLEX_UNIT_DIP)
             }
+            v.setTextViewText(R.id.w_quote, "💬 " + quote(crk, todayD.dayOfYear))
             v.setImageViewBitmap(R.id.w_ring, if (rs.isNotEmpty()) ring(held, rs.size, "$held/${rs.size}", "tenues") else ring(pts, goal, "$pts", "/ $goal pts"))
             v.setTextViewText(R.id.w_msg, message(st != null, crk, held, rs.size, name, dayOk, steps != null && steps >= sgoal, todayD.dayOfYear, rs.firstOrNull { !it.ok }?.t ?: ""))
             v.setTextViewText(R.id.w_badge, "🔥 $streak j" + if (dayOk) " ⭐" else "")
@@ -140,6 +142,37 @@ class CapWidget : AppWidgetProvider() {
             cv.drawText(if (f >= 1f && of > 0) "$big ✓" else small, s / 2f, s / 2f + 54f, t)
             return b
         }
+
+        /** La phrase de motivation du jour (une nouvelle chaque jour) ; quand on a lâché, des phrases pour repartir. */
+        private val QUOTES = listOf(
+            "Chaque petit pas compte. Fais-en un aujourd’hui.",
+            "Pas besoin de perfection, juste de régularité.",
+            "Ce que tu fais aujourd’hui construit ton 2027.",
+            "La motivation te lance, l’habitude te fait tenir.",
+            "Un jour à la fois. Celui-ci compte.",
+            "Tes envies sont plus fortes que tes excuses.",
+            "Petit effort chaque jour = grand changement.",
+            "Commence là où tu es, avec ce que tu as.",
+            "Ne compte pas les jours, fais que les jours comptent.",
+            "Le plus dur, c’est de commencer. Tu l’as déjà fait.",
+            "Tiens bon : dans un mois, tu te remercieras.",
+            "Une promesse tenue envers toi-même vaut de l’or.",
+            "Lentement mais sûrement, tu avances.",
+            "Fais-le pour la personne que tu veux devenir.",
+            "Aujourd’hui est une nouvelle chance.",
+            "Les champions sont faits de petits matins.",
+            "Ton futur toi te remercie déjà.",
+            "La régularité bat le talent.",
+            "Rien ne change si tu ne changes rien.",
+            "Un pas de plus que hier, c’est gagné.",
+            "Crois en toi, tu as déjà tenu jusqu’ici.")
+        private val QUOTES_BACK = listOf(
+            "Une mauvaise journée n’efface pas tes progrès.",
+            "Tomber, ça arrive. Se relever, c’est ça qui compte.",
+            "Pas grave. Recommence aujourd’hui, c’est tout.",
+            "Le meilleur moment pour reprendre, c’est maintenant.",
+            "Tu as su commencer, tu sais recommencer.")
+        internal fun quote(crk: Int, doy: Int): String = if (crk >= 1) QUOTES_BACK[doy % QUOTES_BACK.size] else QUOTES[doy % QUOTES.size]
 
         /** Un petit mot d'encouragement, qui change chaque jour ; il cite la prochaine résolution à tenir. */
         internal fun message(started: Boolean, crk: Int, held: Int, total: Int, name: String, dayOk: Boolean, stepsOk: Boolean, doy: Int, next: String = ""): String {
