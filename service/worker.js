@@ -18,12 +18,13 @@ const ADMIN = `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta 
 table{width:calc(100% - 28px);margin:0 14px 24px;border-collapse:collapse;background:#fff;border-radius:16px;overflow:hidden}th,td{padding:10px 12px;text-align:left;border-bottom:1px solid #e8ecf7}th{font-size:13px;color:#5b6684;background:#f7f9ff}td.n{text-align:right;font-variant-numeric:tabular-nums}.no{color:#9aa3bd;font-style:italic}
 #q{margin:0 14px 10px;width:calc(100% - 28px);box-sizing:border-box;height:44px;border:0;border-radius:12px;padding:0 14px;font-size:16px}</style></head><body>
 <header><h1>Mes joueurs</h1><p>Page privée du créateur de Cap 2027. Ne partage pas ce lien.</p></header>
-<div class="k" id="k"></div><input id="q" placeholder="Chercher un pseudo ou un prénom"><table><thead><tr><th>Pseudo</th><th>Prénom</th><th>Arrivé le</th><th>Points 2027</th><th>Série</th><th>Ligues</th></tr></thead><tbody id="t"></tbody></table>
+<div class="k" id="k"></div><input id="q" placeholder="Chercher un pseudo ou un prénom"><table><thead><tr><th>N°</th><th>Pseudo</th><th>Prénom</th><th>Arrivé le</th><th>Points 2027</th><th>Série</th><th>Ligues</th></tr></thead><tbody id="t"></tbody></table>
 <script>const k=new URLSearchParams(location.search).get('k');const el=(t,x,c)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e};
 const day=ms=>ms?new Date(ms).toLocaleDateString('fr-FR',{day:'numeric',month:'short'})+' '+new Date(ms).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}):'—';
 Promise.all([fetch('/stats?k='+encodeURIComponent(k)).then(r=>r.json()),fetch('/players?k='+encodeURIComponent(k)).then(r=>r.json())]).then(([s,p])=>{
  const K=document.getElementById('k');[[s.appli_android_telechargee,'téléchargements Android'],[p.length,'joueurs'],[p.filter(x=>x.fname).length,'prénoms partagés'],[s.actifs_24h,'appareils actifs 24 h'],[s.ligues,'ligues']].forEach(([v,l])=>{const d=el('div');d.append(el('b',v==null?'—':v),el('small',l));K.append(d)});
- const T=document.getElementById('t'),draw=q=>{T.textContent='';p.filter(x=>!q||((x.pseudo||'')+' '+(x.fname||'')).toLowerCase().includes(q)).forEach(x=>{const r=el('tr');r.append(el('td',x.pseudo||'—'),el('td',x.fname||'non partagé',x.fname?'':'no'),el('td',day(x.first)),el('td',x.ypts||0,'n'),el('td',x.streak?x.streak+' j':'—','n'),el('td',x.lg||0,'n'));T.append(r)})};
+ const ord=[...p].sort((a,b)=>(a.first||9e15)-(b.first||9e15));ord.forEach((x,i)=>x.no=i+1);
+ const T=document.getElementById('t'),draw=q=>{T.textContent='';p.filter(x=>!q||((x.pseudo||'')+' '+(x.fname||'')).toLowerCase().includes(q)).forEach(x=>{const r=el('tr');r.append(el('td','#'+x.no,'n'),el('td',x.pseudo||'—'),el('td',x.fname||'non partagé',x.fname?'':'no'),el('td',day(x.first)),el('td',x.ypts||0,'n'),el('td',x.streak?x.streak+' j':'—','n'),el('td',x.lg||0,'n'));T.append(r)})};
  draw('');document.getElementById('q').oninput=e=>draw(e.target.value.trim().toLowerCase());
 }).catch(()=>{document.body.append(el('p','Lien invalide.'))});</script></body></html>`;
 const okId = id => typeof id === 'string' && /^[a-z0-9]{16,40}$/.test(id);
