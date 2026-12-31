@@ -1820,12 +1820,12 @@ function render(){
   top=`<div class="filters"><div class="scroll"><div class="tchips" id="lk">${[['all','Tout','var(--ink3)'],...Object.entries(KINDS).map(([k,x])=>[k,x.n,x.c])].map(([k,n,c])=>`<button type="button" data-k="${k}" aria-pressed="${lf.k===k}"><i style="background:${c}"></i>${n}</button>`).join('')}</div></div><div class="seg" id="ls">${[['open','À faire'],['done','Faites']].map(([k,n])=>`<button type="button" data-s="${k}" aria-pressed="${lf.s===k}">${n}</button>`).join('')}</div></div>`;
   let a=[...tasks.values()].filter(match).filter(t=>lf.k==='all'||t.kind===lf.k).sort(sortT);
   const sk=lf.k==='all';
-  if(lf.s==='done'){a=a.filter(t=>!rec(t)&&t.done).sort((x,y)=>String(y.doneAt).localeCompare(String(x.doneAt)));h=group('Accompli',a,sk)}
+  if(lf.s==='done'){const hd=a.filter(t=>rec(t)&&doneOn(t,d));a=a.filter(t=>!rec(t)&&t.done).sort((x,y)=>String(y.doneAt).localeCompare(String(x.doneAt)));h=group('Habitudes faites aujourd’hui',hd,sk)+group('Accompli',a,sk)}
   else{
    const one=a.filter(t=>!rec(t)&&!t.done);
    h=group('En retard',one.filter(t=>t.due&&t.due<d),sk,'late')+group('Aujourd’hui',one.filter(t=>t.due===d),sk);
    const by={};one.filter(t=>t.due>d).forEach(t=>(by[t.due]=by[t.due]||[]).push(t));
-   h+=Object.keys(by).sort().map(k=>group(k===addDays(d,1)?'Demain':fmtLong(k),by[k],sk)).join('')+group('Sans date',one.filter(t=>!t.due),sk)+group('Habitudes',a.filter(rec),sk);
+   h+=Object.keys(by).sort().map(k=>group(k===addDays(d,1)?'Demain':fmtLong(k),by[k],sk)).join('')+group('Sans date',one.filter(t=>!t.due),sk)+group('Habitudes',a.filter(t=>rec(t)&&!doneOn(t,d)),sk);
   }
   if(!h)h=`<div class="empty"><b>${q?'Rien ne correspond':'Rien ici pour l’instant'}</b><p>${lf.k==='objectif'?'Quels sont tes objectifs pour 2027 ? Chacun rapporte 50 points.':'Ajoute une chose ci-dessus.'}</p></div>`;
  } else if(view==='agenda'){top=agendaTop();h=agendaHTML()}
@@ -2112,6 +2112,11 @@ function importData(e){
  r.readAsText(f);e.target.value='';
 }
 if(!IN_CLAUDE&&'serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').then(async reg=>{
+ // Nouvelle version en ligne : on la prend dès que l'appli revient au premier plan, sans perdre ce qui est en cours.
+ const had=!!navigator.serviceWorker.controller;let fresh=false;
+ const swap=()=>{const a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&document.visibilityState==='visible')return;location.reload()};
+ navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!had||fresh)return;fresh=true;swap()});
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){reg.update().catch(()=>{})}else if(fresh)location.reload()});
  if(window.Notification&&Notification.permission==='granted'&&reg.periodicSync){try{await reg.periodicSync.register('rappel',{minInterval:6*3600*1000})}catch(e){}}
 }).catch(()=>{}));
 
