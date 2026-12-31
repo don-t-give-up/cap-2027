@@ -652,7 +652,7 @@ h2.late{color:var(--red)}
 
 <div id="help" role="dialog" aria-modal="true" aria-labelledby="h-t"><div class="cc hc"><h2 id="h-t">Comment ça marche</h2>
  <div class="hl">
-  <div><span class="medal" style="background:#34c759"><svg width="22" height="22" viewBox="0 0 24 24" style="color:#fff"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span><p><b>Tu coches ce que tu as fait, tu gagnes des points.</b> Tâche 10, amélioration 10, sport 15, objectif 2027 50. +5 si c’est une priorité haute, +5 si tu le coches à l’heure prévue dans l’agenda (jusqu’à 15 min après, et seulement si tu l’avais prévu au moins 1 h avant), +10 pour ton bilan du jour, +10 pour chaque résolution tenue dans la journée.</p></div>
+  <div><span class="medal" style="background:#34c759"><svg width="22" height="22" viewBox="0 0 24 24" style="color:#fff"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span><p><b>Tu coches ce que tu as fait, tu gagnes des points.</b> Tâche 10, amélioration 10, sport 15, objectif 2027 50. +5 si c’est une priorité haute, +5 si tu le coches à l’heure prévue dans l’agenda (jusqu’à 15 min après, et seulement si tu l’avais prévu au moins 1 h avant), +10 pour ton bilan du jour, +5 pour chaque résolution tenue dans la journée.</p></div>
   <div><span class="medal" style="background:#ff6b00"><svg width="22" height="22" viewBox="0 0 24 24" fill="#fff"><path d="M12.5 2.2c.6 3 3.1 4.9 4.6 7.3 1.9 3 1.4 7.2-1.6 9.6-2.9 2.3-7.4 2-9.7-.9-2-2.4-1.9-5.8-.2-8.3.5 1.5 1.5 2.6 2.8 3.1-.6-3.8 1-7.4 4.1-10.8z"/></svg></span><p><b>Ton objectif du jour.</b> Atteins ton nombre de points chaque jour : ta journée est validée et ta série (la flamme) monte d’un jour. Un oubli ? Un joker te protège, tous les 7 jours validés.</p></div>
   <div><span class="medal" style="background:#f59e0b"><svg width="22" height="22" viewBox="0 0 24 24" fill="#fff"><rect x="3" y="9" width="18" height="11" rx="2"/><path d="M4 9a8 5 0 0 1 16 0z" opacity=".75"/></svg></span><p><b>Le coffre et les défis.</b> Une journée validée ouvre un coffre surprise. Chaque lundi, trois défis de la semaine rapportent des points en plus.</p></div>
   <div><span class="medal" style="background:#2563eb"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 18.5l5-5.5 4 3 8-9.5"/></svg></span><p><b>Ton niveau monte avec tes points.</b> Débutant, Motivé, Régulier, Solide, Athlète… Il ne descend jamais.</p></div>
@@ -784,6 +784,7 @@ function resoKind(t){
 }
 let resoForm=false;
 const rStart=r=>r.start||today();
+const RESO_PTS=5; // points par résolution tenue dans la journée
 function rHeld(r,d){if(d<rStart(r))return false;const v=(r.log||{})[d];if(r.k==='qte')return (+v||0)>=r.n;if(r.k==='arret')return d<today()&&!(r.rel||{})[d];return !!v}
 function resoSt(r){
  const d=today(),y=addDays(d,-1),st0=rStart(r);let held=0,span=0;
@@ -802,7 +803,7 @@ function addReso(t,e){t=String(t||'').trim().slice(0,60);if(!t)return;const o=re
 function resoAfter(r,b){const st=resoSt(r);
  if(b.lvl>=3&&st.today)celebrate({k:'Résolution recollée',t:r.t,p:'Elle avait craqué, tu l’as recollée. On ne lâche rien !',e:r.e,c:'linear-gradient(135deg,#fde68a,#f59e0b)'});
  else if(st.held>b.held&&RMILE[st.held])celebrate({k:r.e+' '+r.t,t:RMILE[st.held],p:st.held+' jour'+(st.held>1?'s':'')+' tenus en '+RYEAR+'. Prochaine étape : '+st.next+' jours.',e:r.e,c:'linear-gradient(135deg,#34d399,#0ea5e9)'});
- else if(st.held>b.held)toast(b.lvl?'Réparée ! +10 points.':'Bravo, +10 points.')}
+ else if(st.held>b.held)toast(b.lvl?'Réparée ! +5 points. On ne lâche rien !':'Bravo, +5 points ! Continue comme ça 💪')}
 function resoAct(id,act,day){const r=prof.resos.find(x=>x.id===id);if(!r)return;const b=resoSt(r);r.log={...(r.log||{})};r.rel={...(r.rel||{})};day=day||today();
  if(act==='chk'){if(r.log[day])delete r.log[day];else r.log[day]=1}
  else if(act==='plus')r.log[day]=Math.min(30,(+r.log[day]||0)+1);
@@ -909,9 +910,9 @@ function remindAsk(){
  return `<div class="rmask"><span>🔔</span><p>${IOS&&STANDALONE?'<b>Dernière étape :</b> ':''}<b>On te rappelle tes résolutions</b> le matin et le soir, et on te prévient avant que ton appli se fissure. Même appli fermée.${t?'<br>'+t:''}</p>${btn}<button type="button" class="rmx" data-rmskip="1" aria-label="Plus tard">✕</button></div>`}
 function resosHTML(){
  const L=prof.resos;
- if(!L.length)return `<section class="resos"><div class="rempty"><span class="rbig">🎯</span><h2>Mes résolutions ${RYEAR}</h2><p>Qu’est-ce que tu te promets pour ${RYEAR} ? Écris-la ou choisis-en une : on te suit toute l’année, à ta façon.</p>${resoFormHTML()}</div></section>`;
+ if(!L.length)return `<section class="resos"><div class="rempty"><span class="rbig">🎯</span><h2>Mes résolutions ${RYEAR}</h2><p>Qu’est-ce que tu te promets pour ${RYEAR} ? Écris-la ou choisis-en une : on te suit toute l’année, à ta façon.</p><p class="rpriv">💚 C’est personnel, comme ton progrès. Chaque jour où tu la tiens = +5 points.</p>${resoFormHTML()}</div></section>`;
  const todayN=L.filter(r=>resoSt(r).today||r.k==='arret'&&!resoSt(r).relToday).length;
- return `<section class="resos"><div class="rhead"><h2>Mes résolutions ${RYEAR}</h2><small>${todayN} sur ${L.length} tenue${L.length>1?'s':''} aujourd’hui</small></div>${remindAsk()}
+ return `<section class="resos"><div class="rhead"><h2>Mes résolutions ${RYEAR}</h2><small>${todayN} sur ${L.length} tenue${L.length>1?'s':''} aujourd’hui</small></div><p class="rpriv">💚 N’oublie pas tes résolutions : c’est personnel, comme ton progrès. Chaque résolution tenue aujourd’hui = +5 points.</p>${remindAsk()}
  ${L.map(r=>{const st=resoSt(r),pc=st.span?Math.round(st.held/st.span*100):0;return `<div class="reso c${st.lvl}${st.today?' ok':''}">${rTile(r,st.lvl)}<div class="rb"><b>${esc(r.t)}</b>${resoLine(r,st)}<span class="track"><i style="width:${Math.min(100,st.held/365*100)}%"></i></span><small class="rnx">${st.held} jour${st.held>1?'s':''} tenu${st.held>1?'s':''}${st.canYest&&st.lvl===1?` · <button type="button" class="ryest" data-ract="chk" data-rid="${r.id}" data-ry="1">Je l’ai tenue hier</button>`:''}</small></div>${resoCtl(r,st)}<button type="button" class="rdl" data-rdl="${r.id}" aria-label="Supprimer cette résolution"><svg width="12" height="12" viewBox="0 0 12 12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M2 2l8 8M10 2l-8 8"/></svg></button></div>`}).join('')}
  ${resoForm?resoFormHTML():`<button type="button" class="radd" id="rs-open"><span class="rplus">＋</span>Ajouter ma propre résolution</button>`}</section>`;
 }
@@ -1014,7 +1015,7 @@ function stats(){
  S.stepDays=0;const sg=+prof.stepGoal||8000;for(const[d,n]of Object.entries((prof.health&&prof.health.days)||{})){if((+n.steps||0)>=sg){by.set(d,(by.get(d)||0)+10);S.xp+=10;S.stepDays++}}
  S.cntDays=0;for(const[d,m]of Object.entries(prof.counts||{})){let x=0;for(const c of prof.counters||[])if((+m[c.id]||0)>=c.g&&x<15)x+=5;if(x){by.set(d,(by.get(d)||0)+x);S.xp+=x;S.cntDays++}}
  S.jdays=0;for(const[d,t]of Object.entries(prof.journal||{})){if(String(t||'').trim().length>=10){by.set(d,(by.get(d)||0)+5);S.xp+=5;S.jdays++}}
- S.rdays=0;S.rby=new Map();for(const r of prof.resos||[])for(let x=rStart(r),i=0;x<=today()&&i<800;x=addDays(x,1),i++)if(rHeld(r,x)){by.set(x,(by.get(x)||0)+10);S.rby.set(x,(S.rby.get(x)||0)+10);S.xp+=10;S.rdays++}
+ S.rdays=0;S.rby=new Map();for(const r of prof.resos||[])for(let x=rStart(r),i=0;x<=today()&&i<800;x=addDays(x,1),i++)if(rHeld(r,x)){by.set(x,(by.get(x)||0)+RESO_PTS);S.rby.set(x,(S.rby.get(x)||0)+RESO_PTS);S.xp+=RESO_PTS;S.rdays++}
  S.checks=0;for(const[d,c]of Object.entries(prof.checkins||{})){if(!c||!c.mood)continue;const x=10+(+c.sleep>=prof.sleepGoal?5:0);S.xp+=x;S.checks++;by.set(d,(by.get(d)||0)+x)}
  for(const v of by.values())S.maxDay=Math.max(S.maxDay,v);
  const goal=prof.goal||40,ok=d=>(by.get(d)||0)>=goal;
