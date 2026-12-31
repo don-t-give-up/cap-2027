@@ -613,6 +613,8 @@ h2.late{color:var(--red)}
 .demb{font-size:18px;vertical-align:-2px}.dbdg{font-size:12px;font-weight:700;background:color-mix(in srgb,#f59e0b 18%,transparent);color:#b45309;border-radius:9px;padding:1px 6px;vertical-align:2px}
 .brow[data-pf]{cursor:pointer}
 .rpriv{margin:4px 0 10px;font-size:13.5px;color:var(--ink2);font-weight:600}
+.colh{display:flex;align-items:center;gap:8px;width:100%;margin:22px 0 10px;padding:12px 14px;border-radius:16px;background:var(--card);text-align:left;font-size:20px}.colh small{color:var(--ink2);font-size:14px;font-weight:600}.colh .colp{flex:1;font-size:20px;letter-spacing:2px;overflow:hidden;white-space:nowrap}.colh .colc{font-size:14px;font-weight:700;color:var(--blue)}
+.rrow .chk .rq{font-size:11px;font-weight:800;color:#10b981}
 </style>
 </head>
 <body>
@@ -942,9 +944,9 @@ function shopHTML(S){
   <button type="button" class="shopc chestc" data-buy="chest" ${S.coins<CHEST_COST||!pool?'disabled':''}><span class="shi">🎁</span><b>Coffre surprise</b><small>${pool?'Une nouvelle émoticône au hasard. Plus elle est rare, plus elle brille.':'Collection complète, bravo !'}</small><span class="price">${pool?'🪙 '+CHEST_COST:'✓'}</span>${S.coins<CHEST_COST&&pool?`<span class="miss">encore ${CHEST_COST-S.coins}</span>`:''}</button>
   <button type="button" class="shopc frzc" data-buy="freeze" ${S.coins<FREEZE_COST||fz>=FREEZE_MAX?'disabled':''}><span class="shi">🧊</span><b>Gel de série</b><small>Un jour oublié ne casse pas ta flamme. En réserve : ${fz} sur ${FREEZE_MAX}.</small><span class="price">${fz>=FREEZE_MAX?'Plein':'🪙 '+FREEZE_COST}</span>${S.coins<FREEZE_COST&&fz<FREEZE_MAX?`<span class="miss">encore ${FREEZE_COST-S.coins}</span>`:''}</button>
  </div>
- <h2>Ma collection <small>${own} sur ${STK.length}</small></h2>
- <div class="album">${STK.map(x=>{const o=!!prof.stickers[x.id];return o?`<button type="button" class="stk${prof.fav===x.id?' fav':''}" data-fav="${x.id}" aria-pressed="${prof.fav===x.id}">${stkTile(x,1)}<b>${esc(x.n)}</b><small style="color:${RAR[x.r].b}">${RAR[x.r].n}</small></button>`:`<div class="stk off">${stkTile(x,0)}<b>???</b><small>${RAR[x.r].n}</small></div>`}).join('')}</div>
- <p class="note">${own?'Touche une émoticône pour en faire ton emblème : elle s’affiche avec ton niveau et dans tes partages.':'Ouvre ton premier coffre pour commencer ta collection.'}</p>`;
+ <button type="button" class="colh" data-album aria-expanded="${!!prof.albumOpen}"><b>Ma collection</b> <small>${own} sur ${STK.length}</small><span class="colp">${STK.filter(x=>prof.stickers[x.id]).slice(0,5).map(x=>x.e).join('')}</span><span class="colc">${prof.albumOpen?'Replier ▴':'Voir ▾'}</span></button>
+ ${prof.albumOpen?'':'<!--'}<div class="album">${STK.map(x=>{const o=!!prof.stickers[x.id];return o?`<button type="button" class="stk${prof.fav===x.id?' fav':''}" data-fav="${x.id}" aria-pressed="${prof.fav===x.id}">${stkTile(x,1)}<b>${esc(x.n)}</b><small style="color:${RAR[x.r].b}">${RAR[x.r].n}</small></button>`:`<div class="stk off">${stkTile(x,0)}<b>???</b><small>${RAR[x.r].n}</small></div>`}).join('')}</div>
+ <p class="note">${own?'Touche une émoticône pour en faire ton emblème : elle s’affiche avec ton niveau et dans tes partages.':'Ouvre ton premier coffre pour commencer ta collection.'}</p>${prof.albumOpen?'':'-->'}`;
 }
 function buy(k){
  const S=stats();
@@ -1142,6 +1144,14 @@ function rowHTML(t,showKind){
  if(t.notes)m.push('<span>Notes</span>');
  return `<div class="row${done?' done':''}" data-id="${esc(t.id)}" role="button" tabindex="0" style="--k:${KINDS[t.kind]?.c||'var(--blue)'}"><button class="chk" data-act="t" aria-label="${done?'Marquer comme à faire':'Marquer comme fait'}"><span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></button><div class="rt"><div class="tt">${t.prio==2?'<span class="p">!!</span>':''}${esc(t.title)}</div>${m.length?`<div class="meta">${m.join('')}</div>`:''}</div><span class="xp">+${xpOf(t)} pts</span></div>`;
 }
+// Résolutions dans les listes : à faire tant qu'elles ne sont pas tenues aujourd'hui, puis dans « Fait ».
+const resoList=()=>(prof.resos||[]).filter(r=>r.k!=='arret'&&rStart(r)<=today());
+function resoRowHTML(r){
+ const st=resoSt(r),done=st.today,q=r.k==='qte',act=q?(done?'minus':'plus'):'chk';
+ const meta=q?`${st.qty} sur ${r.n} ${esc(r.u||'')}${done?'':' · touche le rond pour en ajouter un'}`:r.k==='sem'?`${st.week} sur ${r.n} cette semaine`:'Résolution';
+ return `<div class="row rrow${done?' done':''}" style="--k:#10b981"><button class="chk" type="button" data-ract="${act}" data-rid="${esc(r.id)}" aria-label="${done?'Marquer comme pas encore tenue':q?'Un de plus':'Marquer comme tenue'}"><span>${q&&!done?'<b class="rq">+1</b>':'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'}</span></button><div class="rt"><div class="tt">${esc(r.e||'🎯')} ${esc(r.t)}</div><div class="meta"><span>🎯 ${meta}</span></div></div><span class="xp">+${RESO_PTS} pts</span></div>`;
+}
+const rgroup=(h,L,cls='')=>L.length?`<h2 class="${cls}">${h} <small>${L.length}</small></h2><div class="group">${L.map(resoRowHTML).join('')}</div>`:'';
 const group=(h,items,kind,cls='')=>items.length?`<h2 class="${cls}">${h} <small>${items.length}</small></h2><div class="group">${items.map(t=>rowHTML(t,kind)).join('')}</div>`:'';
 const sugChips=()=>SUG.map((s,i)=>`<button type="button" data-sug="${i}"><i style="background:${KINDS[s[1]].c}"></i>${esc(s[0])}</button>`).join('');
 
@@ -1814,18 +1824,20 @@ function render(){
   top=psPickCard()+nameAskCard()+invCards()+crackBanner()+resosHTML()+heroHTML(S)+extrasHTML(S);
   const late=overdue().filter(match).sort(sortT),it=todayItems().filter(match);
   const dn=t=>doneOn(t,d),todo=it.filter(t=>!dn(t));
-  h=group('En retard',late,true,'late')+group('À faire aujourd’hui',todo.filter(t=>!rec(t)).sort(sortT),true)+group('Habitudes',todo.filter(rec).sort(sortT),true)+group('✅ Fait aujourd’hui',it.filter(dn).sort(sortT),true,'donegrp');
+  const rl=q?[]:resoList(),rTodo=rl.filter(r=>!resoSt(r).today),rDone=rl.filter(r=>resoSt(r).today),fait=it.filter(dn).sort(sortT);
+  h=group('En retard',late,true,'late')+group('À faire aujourd’hui',todo.filter(t=>!rec(t)).sort(sortT),true)+group('Habitudes',todo.filter(rec).sort(sortT),true)+rgroup('Résolutions à tenir',rTodo)
+   +((fait.length||rDone.length)?`<h2 class="donegrp">✅ Fait aujourd’hui <small>${fait.length+rDone.length}</small></h2><div class="group">${fait.map(t=>rowHTML(t,true)).join('')}${rDone.map(resoRowHTML).join('')}</div>`:'');
   if(!h)h=tasks.size?`<div class="empty"><b>Rien de prévu aujourd’hui</b><p>Ajoute une chose, ou choisis une habitude.</p><div class="chips">${sugChips()}</div></div>`:`<div class="empty"><b>Commence par une chose</b><p>Coche-la pour gagner tes premiers points.</p><div class="chips">${sugChips()}</div></div>`;
  } else if(view==='liste'){
   top=`<div class="filters"><div class="scroll"><div class="tchips" id="lk">${[['all','Tout','var(--ink3)'],...Object.entries(KINDS).map(([k,x])=>[k,x.n,x.c])].map(([k,n,c])=>`<button type="button" data-k="${k}" aria-pressed="${lf.k===k}"><i style="background:${c}"></i>${n}</button>`).join('')}</div></div><div class="seg" id="ls">${[['open','À faire'],['done','Faites']].map(([k,n])=>`<button type="button" data-s="${k}" aria-pressed="${lf.s===k}">${n}</button>`).join('')}</div></div>`;
   let a=[...tasks.values()].filter(match).filter(t=>lf.k==='all'||t.kind===lf.k).sort(sortT);
   const sk=lf.k==='all';
-  if(lf.s==='done'){const hd=a.filter(t=>rec(t)&&doneOn(t,d));a=a.filter(t=>!rec(t)&&t.done).sort((x,y)=>String(y.doneAt).localeCompare(String(x.doneAt)));h=group('Habitudes faites aujourd’hui',hd,sk)+group('Accompli',a,sk)}
+  if(lf.s==='done'){const hd=a.filter(t=>rec(t)&&doneOn(t,d));a=a.filter(t=>!rec(t)&&t.done).sort((x,y)=>String(y.doneAt).localeCompare(String(x.doneAt)));h=group('Habitudes faites aujourd’hui',hd,sk)+(sk&&!q?rgroup('Résolutions tenues aujourd’hui',resoList().filter(r=>resoSt(r).today)):'')+group('Accompli',a,sk)}
   else{
    const one=a.filter(t=>!rec(t)&&!t.done);
    h=group('En retard',one.filter(t=>t.due&&t.due<d),sk,'late')+group('Aujourd’hui',one.filter(t=>t.due===d),sk);
    const by={};one.filter(t=>t.due>d).forEach(t=>(by[t.due]=by[t.due]||[]).push(t));
-   h+=Object.keys(by).sort().map(k=>group(k===addDays(d,1)?'Demain':fmtLong(k),by[k],sk)).join('')+group('Sans date',one.filter(t=>!t.due),sk)+group('Habitudes',a.filter(t=>rec(t)&&!doneOn(t,d)),sk);
+   h+=Object.keys(by).sort().map(k=>group(k===addDays(d,1)?'Demain':fmtLong(k),by[k],sk)).join('')+group('Sans date',one.filter(t=>!t.due),sk)+group('Habitudes',a.filter(t=>rec(t)&&!doneOn(t,d)),sk)+(sk&&!q?rgroup('Résolutions à tenir',resoList().filter(r=>!resoSt(r).today)):'');
   }
   if(!h)h=`<div class="empty"><b>${q?'Rien ne correspond':'Rien ici pour l’instant'}</b><p>${lf.k==='objectif'?'Quels sont tes objectifs pour 2027 ? Chacun rapporte 50 points.':'Ajoute une chose ci-dessus.'}</p></div>`;
  } else if(view==='agenda'){top=agendaTop();h=agendaHTML()}
@@ -1962,6 +1974,8 @@ $('list').onclick=e=>{
  if(e.target.closest('#pick-on')){PICK=new Set();render();return}
  if(e.target.closest('#pick-off')){PICK=null;render();return}
  if(e.target.closest('#pick-go')){pickOpen();return}
+ const ra=e.target.closest('[data-ract]');if(ra){resoAct(ra.dataset.rid,ra.dataset.ract,today());return}
+ if(e.target.closest('[data-album]')){prof.albumOpen=!prof.albumOpen;saveProf();render();return}
  const pf=e.target.closest('[data-pf]');if(pf&&!PICK){pfOpen(pf.dataset.pf);return}
  const pk=e.target.closest('[data-pick]');if(pk&&PICK){const p=pk.dataset.pick;PICK.has(p)?PICK.delete(p):PICK.size<10?PICK.add(p):toast('10 joueurs à la fois, c’est le maximum');render();return}
  const ll=e.target.closest('[data-lgleave]');if(ll){if(confirm('Quitter cette ligue ?'))leagueOp({op:'leave',code:ll.dataset.lgleave}).then(j=>{if(j){if(LEAGUE===ll.dataset.lgleave){LEAGUE='';lsSet('cap2027.league',null)}loadBoard(true);render()}});return}
