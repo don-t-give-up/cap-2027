@@ -710,7 +710,7 @@ const STANDALONE=matchMedia('(display-mode: standalone)').matches||navigator.sta
 const APK_URL='https://cap2027.cap2027-resolution.workers.dev/apk';
 /* Dans l'appli Android, les liens vers nos propres adresses restent dans l'appli, qui ne sait pas télécharger : la mise à jour passe donc par une adresse que le téléphone ouvre dans son navigateur. */
 const APK_EXT='https://raw.githubusercontent.com/don-t-give-up/cap-2027/main/cap2027.apk';
-const IN_CLAUDE=!!(window.claude&&window.claude.use)||/claude/.test(location.hostname);
+const IN_CLAUDE=!!(window.claude&&window.claude.use)||/claude/.test(location.hostname)||(()=>{try{return [...(location.ancestorOrigins||[])].some(o=>/claude\.ai|claudeusercontent/.test(o))}catch(e){return false}})();
 
 const KINDS={tache:{n:'Tâche',c:'var(--blue)',xp:10},sport:{n:'Sport',c:'var(--pink)',xp:15},amelio:{n:'Amélioration',c:'var(--orange)',xp:10},objectif:{n:'Objectif 2027',c:'var(--purple)',xp:50}};
 const REP={none:'',daily:'Chaque jour',weekdays:'En semaine',weekly:'Chaque semaine'};
@@ -1355,17 +1355,29 @@ function psPickCard(){
 let psBusy=false;
 // « Je ne suis pas un robot » : un petit calcul (environ une seconde) que le service vérifie, une seule fois par téléphone.
 let HUMAN=(()=>{try{return localStorage.getItem('cap2027.human')==='1'}catch(e){return false}})(),humanP=null;
+let humanErr='';
+// SHA-256 en JavaScript, pour les téléphones dont le navigateur n'a pas crypto.subtle.
+function sha256(m){const K=[1116352408,1899447441,3049323471,3921009573,961987163,1508970993,2453635748,2870763221,3624381080,310598401,607225278,1426881987,1925078388,2162078206,2614888103,3248222580,3835390401,4022224774,264347078,604807628,770255983,1249150122,1555081692,1996064986,2554220882,2821834349,2952996808,3210313671,3336571891,3584528711,113926993,338241895,666307205,773529912,1294757372,1396182291,1695183700,1986661051,2177026350,2456956037,2730485921,2820302411,3259730800,3345764771,3516065817,3600352804,4094571909,275423344,430227734,506948616,659060556,883997877,958139571,1322822218,1537002063,1747873779,1955562222,2024104815,2227730452,2361852424,2428436474,2756734187,3204031479,3329325298];
+ const l=m.length,nb=((l+9+63)>>6)<<6,b=new Uint8Array(nb);b.set(m);b[l]=128;const dv=new DataView(b.buffer);dv.setUint32(nb-4,l*8>>>0);dv.setUint32(nb-8,Math.floor(l/536870912));
+ let H=[1779033703,3144134277,1013904242,2773480762,1359893119,2600822924,528734635,1541459225];const w=new Array(64),r=(x,n)=>(x>>>n)|(x<<(32-n));
+ for(let o=0;o<nb;o+=64){for(let i=0;i<16;i++)w[i]=dv.getUint32(o+i*4);for(let i=16;i<64;i++){const a=w[i-15],c=w[i-2];w[i]=(w[i-16]+(r(a,7)^r(a,18)^(a>>>3))+w[i-7]+(r(c,17)^r(c,19)^(c>>>10)))|0}
+  let[a,bb,c,d,e,f,g,h]=H;for(let i=0;i<64;i++){const t1=(h+(r(e,6)^r(e,11)^r(e,25))+((e&f)^(~e&g))+K[i]+w[i])|0,t2=((r(a,2)^r(a,13)^r(a,22))+((a&bb)^(a&c)^(bb&c)))|0;h=g;g=f;f=e;e=(d+t1)|0;d=c;c=bb;bb=a;a=(t1+t2)|0}
+  H=[H[0]+a|0,H[1]+bb|0,H[2]+c|0,H[3]+d|0,H[4]+e|0,H[5]+f|0,H[6]+g|0,H[7]+h|0]}
+ const out=new Uint8Array(32);H.forEach((v,i)=>{out[i*4]=v>>>24;out[i*4+1]=v>>>16&255;out[i*4+2]=v>>>8&255;out[i*4+3]=v&255});return out}
 function proveHuman(){
  if(HUMAN||IN_CLAUDE||!API)return Promise.resolve(true);
  if(humanP)return humanP;
  humanP=(async()=>{
   try{
-   const j=await (await fetch(API+'/pow',{cache:'no-store'})).json(),enc=new TextEncoder();
+   let j=null;humanErr='net';
+   for(let a=0;a<3&&!j;a++){try{const r=await fetch(API+'/pow',{cache:'no-store'});if(r.ok)j=await r.json()}catch(e){}if(!j)await new Promise(r=>setTimeout(r,800*(a+1)))}
+   if(!j)return false;humanErr='srv';
+   const enc=new TextEncoder(),sub=window.crypto&&crypto.subtle&&crypto.subtle.digest?crypto.subtle:null;
    for(let n=0;n<5e6;n++){
-    const h=new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode(j.c+':'+DEV+':'+n)));
+    const m=enc.encode(j.c+':'+DEV+':'+n),h=sub?new Uint8Array(await sub.digest('SHA-256',m)):sha256(m);
     let z=0;for(const x of h){if(x===0){z+=8;continue}z+=Math.clz32(x)-24;break}
-    if(z>=j.bits){const r=await apiPost('/human',{id:DEV,c:j.c,n});if(r.ok){HUMAN=true;lsSet('cap2027.human','1');return true}return false}
-    if(n%1500===0)await new Promise(r=>setTimeout(r));
+    if(z>=j.bits){let r=null;for(let a=0;a<3&&!r;a++){try{r=await apiPost('/human',{id:DEV,c:j.c,n})}catch(e){humanErr='net';await new Promise(q=>setTimeout(q,800*(a+1)))}}if(r&&r.ok){HUMAN=true;humanErr='';lsSet('cap2027.human','1');return true}return false}
+    if(n%(sub?1500:400)===0)await new Promise(r=>setTimeout(r));
    }
   }catch(e){}
   return false;
@@ -1892,7 +1904,7 @@ $('o-goals').onclick=e=>{const b=e.target.closest('[data-g]');if(b){oGoal=+b.dat
 $('o-sug').onclick=e=>{const b=e.target.closest('[data-i]');if(b){const i=+b.dataset.i;oSel.has(i)?oSel.delete(i):oSel.add(i);renderOnb()}};
 let botTried=false;
 $('o-bot').onclick=async()=>{const b=$('o-bot');if(b.dataset.st==='ok'||b.dataset.st==='wait')return;b.classList.remove('need');b.dataset.st='wait';b.querySelector('.bt').textContent='Vérification…';
- const ok=await proveHuman();botTried=true;b.dataset.st=ok?'ok':'';b.querySelector('.bt').textContent=ok?'Je ne suis pas un robot':'Pas de connexion : touche pour réessayer';};
+ const ok=await proveHuman();botTried=true;b.dataset.st=ok?'ok':'';b.querySelector('.bt').textContent=ok?'Je ne suis pas un robot':humanErr==='net'?'Le serveur ne répond pas ici. Tu peux continuer, on vérifiera plus tard.':'Vérification ratée : touche pour réessayer';};
 const obNeed=(el,msg)=>{el.classList.remove('need');void el.offsetWidth;el.classList.add('need');el.scrollIntoView({block:'center',behavior:'smooth'});toast(msg)};
 $('o-go').onclick=async()=>{
  const og=$('o-go');if(og.disabled)return;
@@ -1900,7 +1912,7 @@ $('o-go').onclick=async()=>{
   const v=$('o-ps').value.trim();if(!v){obNeed($('o-ps'),'Écris ton pseudo');$('o-ps').focus();return}
   if(!HUMAN&&!botTried){obNeed($('o-bot'),'Coche « Je ne suis pas un robot »');return}
   og.disabled=true;og.textContent='Un instant…';let r=null,j={};
-  try{r=await apiHuman('/pseudo',{id:DEV,pseudo:v,color:prof.pcolor||PCOL[0],avatar:null});j=await r.json()}catch(e){r=null}
+  if(!HUMAN&&humanErr==='net')r=null;else try{r=await apiHuman('/pseudo',{id:DEV,pseudo:v,color:prof.pcolor||PCOL[0],avatar:null});j=await r.json()}catch(e){r=null}
   og.disabled=false;og.textContent='C’est parti';
   if(r&&!r.ok){$('o-pserr').textContent=j.error||'Choisis un autre pseudo.';$('o-pserr').hidden=false;obNeed($('o-ps'),j.error||'Choisis un autre pseudo');return}
   $('o-pserr').hidden=true;
@@ -1912,7 +1924,7 @@ $('o-go').onclick=async()=>{
  $('onb').classList.remove('on');render();stravaPull();healthPull(true);
  if(!IN_CLAUDE&&API){prof.nameShare=true;saveProf();sendName();if(prof.pseudo){lastScore='';syncScore(stats());loadBoard(true);toast('Bienvenue dans le classement, '+prof.pseudo+' !');if(lsGet('cap2027.pendingLeague'))setTimeout(()=>joinLeague(lsGet('cap2027.pendingLeague')),900)}else ensurePseudo()}
 };
-function maybeOnb(){if(!prof.onb&&!tasks.size&&!IN_CLAUDE_WAIT){renderOnb();if(!IN_CLAUDE&&API){$('o-psw').hidden=false;$('o-namen').hidden=false;$('o-bot').hidden=false;if(HUMAN)$('o-bot').dataset.st='ok'}$('onb').classList.add('on');if(NATIVE){$('o-xfer').hidden=false;$('o-codeb').onclick=()=>useXfer($('o-code').value)}}}
+function maybeOnb(){if(!prof.onb&&!tasks.size&&!IN_CLAUDE_WAIT){renderOnb();if(!IN_CLAUDE&&API){$('o-psw').hidden=false;$('o-namen').hidden=false;$('o-bot').hidden=false;if(HUMAN)$('o-bot').dataset.st='ok';else proveHuman()}$('onb').classList.add('on');if(NATIVE){$('o-xfer').hidden=false;$('o-codeb').onclick=()=>useXfer($('o-code').value)}}}
 
 /* ---------- events ---------- */
 $('pf').onclick=e=>{if(e.target.id==='pf'||e.target.id==='pf-x')$('pf').classList.remove('on')};
