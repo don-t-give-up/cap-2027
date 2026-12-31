@@ -652,7 +652,7 @@ h2.late{color:var(--red)}
 
 <div id="help" role="dialog" aria-modal="true" aria-labelledby="h-t"><div class="cc hc"><h2 id="h-t">Comment ça marche</h2>
  <div class="hl">
-  <div><span class="medal" style="background:#34c759"><svg width="22" height="22" viewBox="0 0 24 24" style="color:#fff"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span><p><b>Tu coches ce que tu as fait, tu gagnes des points.</b> Tâche 10, amélioration 10, sport 15, objectif 2027 50. +5 si c’est une priorité haute, +5 si tu le coches à l’heure prévue dans l’agenda (jusqu’à 15 min après, et seulement si tu l’avais prévu au moins 1 h avant), +10 pour ton bilan du jour, +10 pour chaque résolution tenue dans la journée (ceux-là restent à toi : tes résolutions sont personnelles et ne comptent pas au classement).</p></div>
+  <div><span class="medal" style="background:#34c759"><svg width="22" height="22" viewBox="0 0 24 24" style="color:#fff"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span><p><b>Tu coches ce que tu as fait, tu gagnes des points.</b> Tâche 10, amélioration 10, sport 15, objectif 2027 50. +5 si c’est une priorité haute, +5 si tu le coches à l’heure prévue dans l’agenda (jusqu’à 15 min après, et seulement si tu l’avais prévu au moins 1 h avant), +10 pour ton bilan du jour, +10 pour chaque résolution tenue dans la journée.</p></div>
   <div><span class="medal" style="background:#ff6b00"><svg width="22" height="22" viewBox="0 0 24 24" fill="#fff"><path d="M12.5 2.2c.6 3 3.1 4.9 4.6 7.3 1.9 3 1.4 7.2-1.6 9.6-2.9 2.3-7.4 2-9.7-.9-2-2.4-1.9-5.8-.2-8.3.5 1.5 1.5 2.6 2.8 3.1-.6-3.8 1-7.4 4.1-10.8z"/></svg></span><p><b>Ton objectif du jour.</b> Atteins ton nombre de points chaque jour : ta journée est validée et ta série (la flamme) monte d’un jour. Un oubli ? Un joker te protège, tous les 7 jours validés.</p></div>
   <div><span class="medal" style="background:#f59e0b"><svg width="22" height="22" viewBox="0 0 24 24" fill="#fff"><rect x="3" y="9" width="18" height="11" rx="2"/><path d="M4 9a8 5 0 0 1 16 0z" opacity=".75"/></svg></span><p><b>Le coffre et les défis.</b> Une journée validée ouvre un coffre surprise. Chaque lundi, trois défis de la semaine rapportent des points en plus.</p></div>
   <div><span class="medal" style="background:#2563eb"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 18.5l5-5.5 4 3 8-9.5"/></svg></span><p><b>Ton niveau monte avec tes points.</b> Débutant, Motivé, Régulier, Solide, Athlète… Il ne descend jamais.</p></div>
@@ -909,9 +909,9 @@ function remindAsk(){
  return `<div class="rmask"><span>🔔</span><p>${IOS&&STANDALONE?'<b>Dernière étape :</b> ':''}<b>On te rappelle tes résolutions</b> le matin et le soir, et on te prévient avant que ton appli se fissure. Même appli fermée.${t?'<br>'+t:''}</p>${btn}<button type="button" class="rmx" data-rmskip="1" aria-label="Plus tard">✕</button></div>`}
 function resosHTML(){
  const L=prof.resos;
- if(!L.length)return `<section class="resos"><div class="rempty"><span class="rbig">🎯</span><h2>Mes résolutions ${RYEAR}</h2><p>Qu’est-ce que tu te promets pour ${RYEAR} ? Écris-la ou choisis-en une : on te suit toute l’année, à ta façon.</p><p class="rpriv">🔒 C’est personnel : tes résolutions ne comptent pas au classement.</p>${resoFormHTML()}</div></section>`;
+ if(!L.length)return `<section class="resos"><div class="rempty"><span class="rbig">🎯</span><h2>Mes résolutions ${RYEAR}</h2><p>Qu’est-ce que tu te promets pour ${RYEAR} ? Écris-la ou choisis-en une : on te suit toute l’année, à ta façon.</p>${resoFormHTML()}</div></section>`;
  const todayN=L.filter(r=>resoSt(r).today||r.k==='arret'&&!resoSt(r).relToday).length;
- return `<section class="resos"><div class="rhead"><h2>Mes résolutions ${RYEAR}</h2><small>${todayN} sur ${L.length} tenue${L.length>1?'s':''} aujourd’hui</small></div><p class="rpriv">🔒 Rien que pour toi : tes résolutions ne comptent pas au classement.</p>${remindAsk()}
+ return `<section class="resos"><div class="rhead"><h2>Mes résolutions ${RYEAR}</h2><small>${todayN} sur ${L.length} tenue${L.length>1?'s':''} aujourd’hui</small></div>${remindAsk()}
  ${L.map(r=>{const st=resoSt(r),pc=st.span?Math.round(st.held/st.span*100):0;return `<div class="reso c${st.lvl}${st.today?' ok':''}">${rTile(r,st.lvl)}<div class="rb"><b>${esc(r.t)}</b>${resoLine(r,st)}<span class="track"><i style="width:${Math.min(100,st.held/365*100)}%"></i></span><small class="rnx">${st.held} jour${st.held>1?'s':''} tenu${st.held>1?'s':''}${st.canYest&&st.lvl===1?` · <button type="button" class="ryest" data-ract="chk" data-rid="${r.id}" data-ry="1">Je l’ai tenue hier</button>`:''}</small></div>${resoCtl(r,st)}<button type="button" class="rdl" data-rdl="${r.id}" aria-label="Supprimer cette résolution"><svg width="12" height="12" viewBox="0 0 12 12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M2 2l8 8M10 2l-8 8"/></svg></button></div>`}).join('')}
  ${resoForm?resoFormHTML():`<button type="button" class="radd" id="rs-open"><span class="rplus">＋</span>Ajouter ma propre résolution</button>`}</section>`;
 }
@@ -1423,8 +1423,6 @@ const isChamp=()=>!!(BOARD&&BOARD.me&&BOARD.me.wins>0);
 const SEASON_FROM='2026-12-01';
 const phURL=a=>/^ph:[a-z0-9]{20}$/.test(a||'')?API+'/p/'+a.slice(3)+'.jpg':(/^data:image\/jpeg/.test(a||'')?a:'');
 const avatar=(p,c,sz=36,a,crown)=>`<span class="av" style="background:${phURL(a)?'transparent':esc(c||'#2563eb')};width:${sz}px;height:${sz}px;font-size:${Math.round(sz*.5)}px">${phURL(a)?`<img src="${esc(phURL(a))}" alt="" loading="lazy" width="${sz}" height="${sz}">`:esc((p||'?').trim().charAt(0).toUpperCase())}${crown?'<i class="crw" aria-label="Couronne">👑</i>':''}</span>`;
-// Les résolutions sont personnelles : leurs points ne comptent pas au classement.
-function boardPts(S){const w=weekStart(today());let wk=0,yr=0;for(const[d,v]of S.rby||[]){if(d>=SEASON_FROM)yr+=v;if(d>=w&&d<=addDays(w,6))wk+=v}return {w:Math.max(0,weekPts(S)-wk),y:Math.max(0,seasonPts(S)-yr)}}
 function weekPts(S,w){w=w||weekStart(today());let t=0;for(let i=0;i<7;i++)t+=S.by.get(addDays(w,i))||0;return t}
 function goalDays(S,w){w=w||weekStart(today());let n=0;for(let i=0;i<7;i++)if((S.by.get(addDays(w,i))||0)>=S.goal)n++;return n}
 function seasonPts(S){let t=0;for(const[d,v]of S.by)if(d>=SEASON_FROM)t+=v;return t}
@@ -1569,8 +1567,6 @@ function boardHTML(){
  loadBoard();
  const LG=BOARD&&BOARD.league;
  const head=(LG?`<h2>Ligue « ${esc(LG.n)} » <small>points de l’année</small></h2>`:`<h2>Classement 2027 <small>points de l’année</small></h2>`)+leagueTabs();
- const rS=stats();let rY=0;for(const[d,v]of rS.rby||[])if(d>=SEASON_FROM)rY+=v;
- const rNote=prof.pseudo&&rY?`<p class="rpriv" style="margin:-4px 2px 10px">🔒 Ici, tes points sans tes résolutions : ${boardPts(rS).y} points. Tes résolutions (${rY} points) restent rien qu’à toi.</p>`:'';
  if(!prof.pseudo)return head+`<div class="board"><div class="brow"><span class="medal" style="background:#f97316;width:40px;height:40px">${gl('star',20)}</span><div class="nm">Entre dans le classement<small>Choisis un pseudo et une photo, et grimpe toute l’année.</small></div><a class="cta" href="#reglages">Choisir</a></div></div>`;
  if(!BOARD)return head+`<div class="board"><p class="bnote">Chargement du classement…</p></div>`;
  const L=PICK?BOARD.list:BOARD.list.slice(0,20),me=BOARD.me;
@@ -1586,7 +1582,7 @@ function boardHTML(){
  const feed=(BOARD.feed||[]).length?`<h2>Ça bouge <small>qui double qui</small></h2><div class="board">${BOARD.feed.map(f=>`<div class="brow"><span class="mv up">▲</span><span class="nm"><b>${esc(f.a)}</b> vient de doubler <b>${esc(f.b)}</b><small>${ago(f.ts)}</small></span></div>`).join('')}</div>`:'';
  if(PICK)return head+`<p class="pickhint">Touche les joueurs à inviter dans ta ligue. Quelqu’un n’est pas dans la liste ? Tu pourras taper son pseudo.</p><div class="board">${h}</div><div class="pickbar"><button type="button" class="ghost" id="pick-off">Annuler</button><button type="button" class="go" id="pick-go">${PICK.size?`Inviter ${PICK.size} joueur${PICK.size>1?'s':''}`:'Inviter'}</button></div>`;
  const pick=`<button type="button" class="pickon" id="pick-on">👥 Choisir des joueurs pour ma ligue</button>`;
- return head+rNote+champ+pick+`<div class="board">${h}${tip?`<p class="bnote">${tip}</p>`:''}</div>
+ return head+champ+pick+`<div class="board">${h}${tip?`<p class="bnote">${tip}</p>`:''}</div>
  <p class="note">Le 1er de chaque semaine devient <b>Champion de la semaine</b> : titre 🏆 et +100 points à dépenser (+60 et +30 pour les 2e et 3e). 7 jours de série = couronne 👑 sur ta photo.</p>`+feed;
 }
 function ago(ts){const m=Math.round((Date.now()-ts)/60000);return m<60?`il y a ${Math.max(1,m)} min`:m<1440?`il y a ${Math.round(m/60)} h`:`il y a ${Math.round(m/1440)} j`}
@@ -1618,7 +1614,7 @@ function mergeAwards(b){
 let lastScore='',scTimer;
 function syncScore(S){
  if(!API||!CFG||!CFG.board||!prof.pseudo)return;
- const fv=favStk(),bp=boardPts(S),b={id:DEV,wk:weekStart(today()),wpts:bp.w,ypts:bp.y,gdays:goalDays(S),total:S.xp,streak:S.streak,deco:{e:fv?fv.id:'',b:[...unlocked(S)],k:STK.filter(x=>prof.stickers[x.id]).map(x=>x.id)}},j=JSON.stringify(b);
+ const fv=favStk(),b={id:DEV,wk:weekStart(today()),wpts:weekPts(S),ypts:seasonPts(S),gdays:goalDays(S),total:S.xp,streak:S.streak,deco:{e:fv?fv.id:'',b:[...unlocked(S)],k:STK.filter(x=>prof.stickers[x.id]).map(x=>x.id)}},j=JSON.stringify(b);
  if(j===lastScore)return;clearTimeout(scTimer);
  scTimer=setTimeout(()=>apiPost('/score',b).then(r=>{if(r.ok){lastScore=j;setTimeout(()=>loadBoard(true),400)}}).catch(()=>{}),1200);
 }
