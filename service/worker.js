@@ -33,6 +33,15 @@ const b64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\
 const b64uStr = s => b64u(new TextEncoder().encode(s));
 // « Je ne suis pas un robot » : le téléphone doit faire un petit calcul (environ une seconde) que le service vérifie.
 // Un robot qui voudrait créer des milliers de joueurs devrait le refaire à chaque fois.
+// Emblème, succès et émoticônes affichés au classement : seulement des identifiants courts.
+const deco = t => {
+  let o; try { o = JSON.parse(t || 'null'); } catch (e) { return null; }
+  if (!o || typeof o !== 'object') return null;
+  const ok = x => typeof x === 'string' && /^[a-z0-9]{2,12}$/.test(x);
+  const ls = a => Array.isArray(a) ? [...new Set(a.filter(ok))].slice(0, 40) : [];
+  const r = { e: ok(o.e) ? o.e : '', b: ls(o.b), k: ls(o.k) };
+  return r.e || r.b.length || r.k.length ? r : null;
+};
 const POW_BITS = 16;
 async function powSig(env, ts) {
   const k = await crypto.subtle.importKey('raw', new TextEncoder().encode('pow:' + (env.STATS_KEY || env.VAPID_PUB || 'cap2027')), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
@@ -107,7 +116,7 @@ export class Hub extends DurableObject {
     this.sql.exec('CREATE UNIQUE INDEX IF NOT EXISTS users_pkey ON users(pkey) WHERE pkey IS NOT NULL');
     this.sql.exec('CREATE INDEX IF NOT EXISTS users_wk ON users(wk, wpts)');
     this.sql.exec('CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT)');
-    for (const c of ['avatar TEXT', 'ypts INTEGER DEFAULT 0', 'yupd INTEGER DEFAULT 0', 'gdays INTEGER DEFAULT 0']) { try { this.sql.exec('ALTER TABLE users ADD COLUMN ' + c); } catch (e) {} }
+    for (const c of ['avatar TEXT', 'deco TEXT', 'ypts INTEGER DEFAULT 0', 'yupd INTEGER DEFAULT 0', 'gdays INTEGER DEFAULT 0']) { try { this.sql.exec('ALTER TABLE users ADD COLUMN ' + c); } catch (e) {} }
     this.sql.exec('CREATE INDEX IF NOT EXISTS users_y ON users(ypts)');
     this.sql.exec('CREATE TABLE IF NOT EXISTS devices (id TEXT PRIMARY KEY, first INTEGER, last INTEGER)');
     this.sql.exec('CREATE TABLE IF NOT EXISTS snap (wk TEXT, id TEXT, rank INTEGER, PRIMARY KEY (wk, id))');
@@ -202,11 +211,11 @@ export class Hub extends DurableObject {
     const champOf = {}; champs.forEach(c => { champOf[c.id] = c.pos; });
     const wins = {}; this.sql.exec('SELECT id, COUNT(*) AS n FROM champs WHERE pos=1 GROUP BY id').toArray().forEach(r => { wins[r.id] = r.n; });
     const snap = {}; this.sql.exec('SELECT id, rank FROM snap WHERE wk=?', wk).toArray().forEach(r => { snap[r.id] = r.rank; });
-    const cols = 'id, pseudo, color, avatar, photo, ypts, wpts, wk, streak, gdays, hlast, yupd';
+    const cols = 'id, pseudo, color, avatar, photo, ypts, wpts, wk, streak, gdays, hlast, yupd, deco';
     const rows = L ? this.sql.exec(`SELECT ${cols} FROM users WHERE pseudo IS NOT NULL AND id IN (SELECT id FROM lmem WHERE code=?) ORDER BY ypts DESC, yupd ASC LIMIT 200`, L.code).toArray()
       : this.sql.exec(`SELECT ${cols} FROM users WHERE pseudo IS NOT NULL AND ypts>0 ORDER BY ypts DESC, yupd ASC LIMIT 50`).toArray();
     const view = (r, rank) => ({ r: rank, p: r.pseudo, c: r.color, a: r.photo ? 'ph:' + r.photo : r.avatar, pts: r.ypts, wpts: r.wk === wk ? r.wpts : 0, s: r.streak,
-      move: !L && snap[r.id] ? snap[r.id] - rank : 0, isnew: !L && !snap[r.id], crown: r.streak >= 7, champ: champOf[r.id] === 1, wins: wins[r.id] || 0, v: (r.hlast || 0) > Date.now() - 3 * 86400000, me: r.id === id });
+      move: !L && snap[r.id] ? snap[r.id] - rank : 0, isnew: !L && !snap[r.id], crown: r.streak >= 7, champ: champOf[r.id] === 1, wins: wins[r.id] || 0, v: (r.hlast || 0) > Date.now() - 3 * 86400000, me: r.id === id, d: deco(r.deco) });
     const list = rows.map((r, i) => view(r, i + 1));
     let me = null;
     const u = id ? this.get(id) : null;
@@ -322,6 +331,17 @@ export class Hub extends DurableObject {
     if (path === '/tick' && req.headers.get('x-cron') === '1') { await this.tick(); return json({ ok: true }); }
     if (path === '/cfg') return json({ push: true, strava, board: true, key: env.VAPID_PUB });
     if (path === '/pow') { const ts = Date.now(); return json({ c: ts + '.' + await powSig(env, ts), bits: POW_BITS }); }
+    if (path === '/unpseudo' && req.method === 'POST') {
+      // Retirer un pseudo du classement : seulement le créateur de l'appli, avec la clé.
+      if (!env.STATS_KEY || url.searchParams.get('k') !== env.STATS_KEY) return json({ error: 'clé' }, 403);
+      const c = cleanPseudo(String(url.searchParams.get('p') || ''));
+      const u = c ? this.sql.exec('SELECT id FROM users WHERE pkey=?', c.key).toArray()[0] : null;
+      if (!u) return json({ error: 'Pseudo introuvable.' }, 404);
+      this.sql.exec('UPDATE users SET pseudo=NULL, pkey=NULL, ypts=0, wpts=0, total=0, deco=NULL WHERE id=?', u.id);
+      this.sql.exec('DELETE FROM lmem WHERE id=?', u.id);
+      this.sql.exec('DELETE FROM inv WHERE too=? OR frm=?', u.id, u.id);
+      return json({ ok: true });
+    }
     if (path === '/admin' || path === '/players') {
       // Page du créateur de l'appli : protégée par la clé, jamais visible des joueurs.
       if (!env.STATS_KEY || url.searchParams.get('k') !== env.STATS_KEY) return json({ error: 'clé' }, 403);
@@ -505,6 +525,7 @@ export class Hub extends DurableObject {
         const passed = before ? this.sql.exec('SELECT pseudo, ypts FROM users WHERE pseudo IS NOT NULL AND id<>? AND ypts>=? AND ypts<? ORDER BY ypts DESC LIMIT 1', id, u.ypts, ypts).toArray()[0] : null;
         const yupd = ypts !== u.ypts ? Date.now() : u.yupd;
         this.sql.exec('UPDATE users SET wk=?, wpts=?, total=?, streak=?, upd=?, ypts=?, yupd=?, gdays=? WHERE id=?', wk, wpts, total, streak, upd, ypts, yupd, gdays, id);
+        if (b.deco && typeof b.deco === 'object') { const d = deco(JSON.stringify(b.deco)); this.sql.exec('UPDATE users SET deco=? WHERE id=?', d ? JSON.stringify(d) : null, id); }
         if (passed && ypts > passed.ypts) {
           const recent = this.sql.exec('SELECT COUNT(*) AS n FROM feed WHERE a=? AND b=? AND ts>?', u.pseudo, passed.pseudo, Date.now() - 6 * 3600000).one().n;
           if (!recent) this.sql.exec('INSERT INTO feed VALUES (?,?,?)', Date.now(), u.pseudo, passed.pseudo);

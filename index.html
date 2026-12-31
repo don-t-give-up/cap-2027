@@ -588,7 +588,7 @@ h2.late{color:var(--red)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}.conf{display:none}}
 
 /* Ajouter : bien visible */
-.addh{display:block;margin:18px 2px 6px;font-size:16px;font-weight:800;color:var(--ink)}
+.addh[hidden]{display:none}.addh{display:block;margin:18px 2px 6px;font-size:16px;font-weight:800;color:var(--ink)}
 .add{height:68px;margin-top:0;padding:0 10px 0 12px;gap:10px;border:2.5px dashed color-mix(in srgb,var(--blue) 55%,transparent);background:color-mix(in srgb,var(--blue) 7%,var(--card))}
 .add svg{flex:none}
 .add input{font-size:18px;font-weight:600}
@@ -605,6 +605,13 @@ h2.late{color:var(--red)}
 .add select{flex:1;max-width:none}
 .add input[type=time]{flex:1;height:42px;border-radius:9px;background:var(--fill);padding:0 8px;font-size:15px}
 .add button{flex:none}
+
+/* Profil des joueurs */
+#pf{position:fixed;inset:0;background:rgba(10,12,20,.6);display:none;place-items:end center;z-index:81;padding:12px}#pf.on{display:grid}
+.pfh{display:flex;align-items:center;gap:12px}.pfh>div{flex:1;min-width:0;display:grid}.pfh small{color:var(--ink2);font-size:14px}
+.pfg{display:flex;flex-wrap:wrap;gap:8px}.pfi{display:inline-flex;align-items:center;gap:6px;background:var(--fill);border-radius:14px;padding:6px 10px 6px 6px;font-size:14px;font-weight:650}.pfi i{font-style:normal;font-size:24px}
+.demb{font-size:18px;vertical-align:-2px}.dbdg{font-size:12px;font-weight:700;background:color-mix(in srgb,#f59e0b 18%,transparent);color:#b45309;border-radius:9px;padding:1px 6px;vertical-align:2px}
+.brow[data-pf]{cursor:pointer}
 </style>
 </head>
 <body>
@@ -618,7 +625,7 @@ h2.late{color:var(--red)}
  <div id="install"></div>
  <div id="banner"></div>
  <div id="top"></div>
- <label class="addh" for="add">✍️ Ajoute ta propre chose à faire</label>
+ <label class="addh" id="addh" for="add">✍️ Ajoute ta propre chose à faire</label>
  <form class="add" id="addf"><svg width="38" height="38" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="11"/><path d="M12 7v10M7 12h10" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg><input id="add" placeholder="Écris-la ici…" aria-label="Nouvelle chose à faire" autocomplete="off" enterkeyhint="done"><select id="addk" aria-label="Type"></select><input type="time" id="addt" aria-label="Heure" hidden><button id="addb" type="submit" disabled>Ajouter</button></form>
  <div id="list"></div>
 </div></main>
@@ -655,6 +662,7 @@ h2.late{color:var(--red)}
 
 <div id="story" role="dialog" aria-modal="true" aria-label="Mon bilan"></div>
 <div id="pks" role="dialog" aria-modal="true" aria-label="Inviter dans ma ligue"></div>
+<div id="pf" role="dialog" aria-modal="true" aria-label="Profil du joueur"></div>
 <div id="crop" role="dialog" aria-modal="true" aria-label="Recadrer ma photo"><div class="cropb"><b>Place ton visage dans le rond</b><div class="cropw"><canvas id="crop-cv" width="280" height="280"></canvas><i></i></div><label class="cropz">Zoom<input type="range" id="crop-z" min="1" max="3" step="0.01" value="1"></label><div class="cropa"><button type="button" class="ghost" id="crop-no">Annuler</button><button type="button" class="go" id="crop-ok">Enregistrer</button></div></div></div>
 <div id="onb"><div class="ob">
  <span class="logo"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 18.5l5-5.5 4 3 8-9.5"/><circle cx="20.5" cy="6.5" r="1.6" fill="#fff"/></svg></span>
@@ -1437,7 +1445,7 @@ function pseudoHTML(){
  const col=prof.pcolor||PCOL[0];
  return `<h2>Mon pseudo <small>pour le classement</small></h2><div class="panel psf">
   <p class="note" style="margin:0">C’est le seul nom que les autres verront. Ne mets pas ton nom de famille.</p>
-  <div class="row2"><input id="ps-in" maxlength="16" placeholder="Ton pseudo" value="${esc(prof.pseudo||'')}" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Mon pseudo"><button class="go2" type="button" id="ps-save">${prof.pseudo?'Modifier':'Entrer dans le classement'}</button></div>
+  <div class="row2"><input id="ps-in" maxlength="16" placeholder="Ton pseudo" value="${esc(prof.pseudo&&!psAuto(prof.pseudo)?prof.pseudo:'')}" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Mon pseudo"><button class="go2" type="button" id="ps-save">${prof.pseudo?'Modifier':'Entrer dans le classement'}</button></div>
   ${avEditor()}
   ${psErr?`<p class="pserr">${esc(psErr)}</p>`:''}
   ${prof.pseudo?`<button type="button" id="ps-leave" class="linkb">Quitter le classement</button>`:''}
@@ -1525,6 +1533,17 @@ async function pickSend(){
  }catch(e){pkErr='Pas de connexion. Réessaie dans un instant.'}
  finally{pkBusy=false;if($('pks').classList.contains('on'))pkPaint()}
 }
+// Profil d'un joueur : son emblème, ses succès, ses émoticônes.
+const decoOf=x=>{const d=x&&x.d||{};return {e:STK.find(s=>s.id===d.e),b:BADGES.filter(b=>(d.b||[]).includes(b.id)),k:STK.filter(s=>(d.k||[]).includes(s.id))}};
+const decoTag=x=>{const o=decoOf(x);return (o.e?` <span class="demb" title="${esc(o.e.n)}">${o.e.e}</span>`:'')+(o.b.length?` <span class="dbdg">🏅 ${o.b.length}</span>`:'')};
+function pfOpen(p){
+ const L=(BOARD&&BOARD.list||[]).concat(BOARD&&BOARD.me?[BOARD.me]:[]),x=L.find(y=>y.p===p);if(!x)return;const o=decoOf(x);
+ $('pf').innerHTML=`<div class="pkb pfb"><div class="pfh">${avatar(x.p,x.c,64,x.a,x.crown)}<div><b class="pkt">${esc(x.p)}${x.me?' (toi)':''}</b><small>${x.r?x.r+'<sup>e</sup> · ':''}${x.pts} points${x.s>1?` · 🔥 ${x.s} jours de suite`:''}</small></div>${o.e?`<span class="pfemb" title="Emblème : ${esc(o.e.n)}">${stkTile(o.e,1,58)}</span>`:''}</div>
+ <p class="hl2">🏅 Succès <small>${o.b.length} sur ${BADGES.length}</small></p>${o.b.length?`<div class="pfg">${o.b.map(b=>`<span class="pfi" title="${esc(b.d)}"><i>${BEMO[b.id]||'🏅'}</i>${esc(b.n)}</span>`).join('')}</div>`:`<p class="note" style="margin:0">Pas encore de succès.</p>`}
+ <p class="hl2">🎁 Émoticônes <small>${o.k.length} sur ${STK.length}</small></p>${o.k.length?`<div class="pfg">${o.k.map(s=>`<span class="pfi r${s.r}" title="${esc(RAR[s.r].n)}">${stkTile(s,1,46)}${esc(s.n)}</span>`).join('')}</div>`:`<p class="note" style="margin:0">Pas encore d’émoticône. Elles se gagnent dans le coffre surprise, dans la boutique des Défis.</p>`}
+ <button type="button" class="go2" id="pf-x" style="width:100%;margin-top:4px">Fermer</button></div>`;
+ $('pf').classList.add('on');
+}
 function boardHTML(){
  if(IN_CLAUDE||!API||!CFG||!CFG.board)return '';
  loadBoard();
@@ -1535,7 +1554,7 @@ function boardHTML(){
  const L=PICK?BOARD.list:BOARD.list.slice(0,20),me=BOARD.me;
  const mv=x=>x.isnew?'<span class="mv nw">nouveau</span>':x.move>0?`<span class="mv up">▲${x.move}</span>`:x.move<0?`<span class="mv dn">▼${-x.move}</span>`:'<span class="mv eq">=</span>';
  const sub=x=>[x.v?'<span class="ver">✓ vérifié</span>':'',x.champ?'🏆 Champion de la semaine':'',x.wpts?`+${x.wpts} cette semaine`:'',x.s>1?`🔥 ${x.s} j`:''].filter(Boolean).join(' · ');
- const row=x=>PICK?`<div class="brow ${x.me?'pkme':'pk'}${PICK.has(x.p)?' on':''}"${x.me?'':` data-pick="${esc(x.p)}" role="checkbox" aria-checked="${PICK.has(x.p)}" tabindex="0"`}>${x.me?'<span class="pck"></span>':'<span class="pck">✓</span>'}${avatar(x.p,x.c,38,x.a,x.crown)}<span class="nm">${esc(x.p)}${x.me?' (toi)':''}<small>${x.pts} points${x.s>1?` · 🔥 ${x.s} j`:''}</small></span></div>`:`<div class="brow${x.me?' me':''}${x.champ?' champ':''}"><span class="rk m${x.r}">${x.r||'–'}</span>${mv(x)}${avatar(x.p,x.c,38,x.a,x.crown)}<span class="nm">${esc(x.p)}${x.me?' (toi)':''}<small>${sub(x)}</small></span><span class="pt">${x.pts}</span></div>`;
+ const row=x=>PICK?`<div class="brow ${x.me?'pkme':'pk'}${PICK.has(x.p)?' on':''}"${x.me?'':` data-pick="${esc(x.p)}" role="checkbox" aria-checked="${PICK.has(x.p)}" tabindex="0"`}>${x.me?'<span class="pck"></span>':'<span class="pck">✓</span>'}${avatar(x.p,x.c,38,x.a,x.crown)}<span class="nm">${esc(x.p)}${x.me?' (toi)':''}<small>${x.pts} points${x.s>1?` · 🔥 ${x.s} j`:''}</small></span></div>`:`<div class="brow${x.me?' me':''}${x.champ?' champ':''}" data-pf="${esc(x.p)}" role="button" tabindex="0"><span class="rk m${x.r}">${x.r||'–'}</span>${mv(x)}${avatar(x.p,x.c,38,x.a,x.crown)}<span class="nm">${esc(x.p)}${x.me?' (toi)':''}${decoTag(x)}<small>${sub(x)}</small></span><span class="pt">${x.pts}</span></div>`;
  let h=L.map(row).join('');
  if(me&&me.r&&!L.some(x=>x.me))h+=`<div class="bgap">…</div>`+row(me);
  if(!L.length)h=`<p class="bnote">${LG?'Personne dans la ligue pour l’instant. Invite ta famille et tes amis !':'Personne n’a encore marqué de points. Sois le premier !'}</p>`;
@@ -1577,7 +1596,7 @@ function mergeAwards(b){
 let lastScore='',scTimer;
 function syncScore(S){
  if(!API||!CFG||!CFG.board||!prof.pseudo)return;
- const b={id:DEV,wk:weekStart(today()),wpts:weekPts(S),ypts:seasonPts(S),gdays:goalDays(S),total:S.xp,streak:S.streak},j=JSON.stringify(b);
+ const fv=favStk(),b={id:DEV,wk:weekStart(today()),wpts:weekPts(S),ypts:seasonPts(S),gdays:goalDays(S),total:S.xp,streak:S.streak,deco:{e:fv?fv.id:'',b:[...unlocked(S)],k:STK.filter(x=>prof.stickers[x.id]).map(x=>x.id)}},j=JSON.stringify(b);
  if(j===lastScore)return;clearTimeout(scTimer);
  scTimer=setTimeout(()=>apiPost('/score',b).then(r=>{if(r.ok){lastScore=j;setTimeout(()=>loadBoard(true),400)}}).catch(()=>{}),1200);
 }
@@ -1628,7 +1647,7 @@ function healthStatus(){const H=prof.health||{},last=+H.last||0,td=(H.days||{})[
 const healthGain=`<p class="note" style="margin:10px 0 0">Chaque séance de 5 minutes ou plus se coche toute seule (+15 points), ton sommeil se remplit tout seul, et tu gagnes +10 points les jours où tu atteins ton objectif de pas. Dans le classement, tu es marqué <b class="ver">✓ vérifié</b>.</p>`;
 function sportAppsHTML(){
  if(IN_CLAUDE)return '';
- const head='<h2>Mon téléphone, ma montre et mes applis santé</h2>';
+ const head='<h2 id="sante">Mon téléphone, ma montre et mes applis santé</h2>';
  if(!API||!CFG)return head+`<div class="panel"><p class="note" style="margin:0">Bientôt : relie ton téléphone et ta montre.</p></div>`;
  const strava=CFG.strava?`<div class="pushrow" style="padding:0;margin:14px 0 0">${lsGet('cap2027.strava')?`<p><b>Strava est relié.</b></p><button class="ghost" type="button" id="stoff">Délier</button>`:`<p>Tu utilises Strava ? Tu peux aussi le relier.</p><button class="stv" type="button" id="ston">Relier Strava</button>`}</div>`:'';
  let body='';
@@ -1771,7 +1790,7 @@ function render(){
  $('title').textContent=view==='aujourdhui'?(prof.name?(hr<18?'Bonjour ':'Bonsoir ')+prof.name:'Aujourd’hui'):v.n;
  $('sub').textContent=view==='aujourdhui'?fmtLong(d):view==='succes'?'Relève les défis, ouvre des coffres, collectionne.':view==='agenda'?'Organise ta semaine, heure par heure.':view==='reglages'?'Ton pseudo, tes rappels, ta montre.':view==='progres'?'Tout ce que tu fais, et ce que tu laisses filer.':'Tout ce que tu t’es dit de faire.';
  $('banner').innerHTML=view==='aujourdhui'?bannerHTML(S):'';
- $('addf').hidden=view==='succes'||view==='progres'||view==='reglages';
+ $('addf').hidden=view==='succes'||view==='progres'||view==='reglages';$('addh').hidden=$('addf').hidden;
  $('addt').hidden=view!=='agenda';
  let top='',h='';
  if(view==='aujourdhui'){
@@ -1891,6 +1910,7 @@ $('o-go').onclick=async()=>{
 function maybeOnb(){if(!prof.onb&&!tasks.size&&!IN_CLAUDE_WAIT){renderOnb();if(!IN_CLAUDE&&API){$('o-psw').hidden=false;$('o-namen').hidden=false;$('o-bot').hidden=false;if(HUMAN)$('o-bot').dataset.st='ok'}$('onb').classList.add('on');if(NATIVE){$('o-xfer').hidden=false;$('o-codeb').onclick=()=>useXfer($('o-code').value)}}}
 
 /* ---------- events ---------- */
+$('pf').onclick=e=>{if(e.target.id==='pf'||e.target.id==='pf-x')$('pf').classList.remove('on')};
 $('pks').onclick=e=>{
  if(e.target.id==='pks'||e.target.closest('#pk-no')){pickClose();return}
  const u=e.target.closest('[data-unpick]');if(u){PICK&&PICK.delete(u.dataset.unpick);pkPaint();render();return}
@@ -1924,6 +1944,7 @@ $('list').onclick=e=>{
  if(e.target.closest('#pick-on')){PICK=new Set();render();return}
  if(e.target.closest('#pick-off')){PICK=null;render();return}
  if(e.target.closest('#pick-go')){pickOpen();return}
+ const pf=e.target.closest('[data-pf]');if(pf&&!PICK){pfOpen(pf.dataset.pf);return}
  const pk=e.target.closest('[data-pick]');if(pk&&PICK){const p=pk.dataset.pick;PICK.has(p)?PICK.delete(p):PICK.size<10?PICK.add(p):toast('10 joueurs à la fois, c’est le maximum');render();return}
  const ll=e.target.closest('[data-lgleave]');if(ll){if(confirm('Quitter cette ligue ?'))leagueOp({op:'leave',code:ll.dataset.lgleave}).then(j=>{if(j){if(LEAGUE===ll.dataset.lgleave){LEAGUE='';lsSet('cap2027.league',null)}loadBoard(true);render()}});return}
  if(e.target.id==='lg-create'){const n=$('lg-name').value.trim();leagueOp({op:'create',name:n}).then(j=>{if(j){LEAGUE=j.code;lsSet('cap2027.league',j.code);toast('Ta ligue est créée ! Invite ta famille et tes amis.');loadBoard(true);render()}});return}
@@ -1962,7 +1983,10 @@ $('top').onclick=e=>{
 };
 $('add').oninput=()=>{$('addb').disabled=!$('add').value.trim()};
 $('addf').onsubmit=e=>{e.preventDefault();const v=$('add').value.trim();if(!v)return;const k=view==='agenda'?'tache':$('addk').value,tm=view==='agenda'?$('addt').value:'';create(v,{...(k==='objectif'?{kind:k,due:''}:{kind:k}),...(tm?{time:tm,dur:30}:{})});$('add').value='';$('addt').value='';$('addb').disabled=true;toast('Ajouté. Coche-le pour gagner tes points.')};
-function route(){const h=location.hash.slice(1);view=VIEWS.some(v=>v.id===h)?h:'aujourdhui';render();$('main').scrollTop=0}
+let goSante=false;
+document.addEventListener('click',e=>{if(e.target.closest('[data-sante]'))goSante=true},true);
+function route(){const h=location.hash.slice(1);view=VIEWS.some(v=>v.id===h)?h:'aujourdhui';render();$('main').scrollTop=0;
+ if(goSante&&view==='reglages'){goSante=false;const t=()=>{const el=$('sante');if(el){el.scrollIntoView({block:'start'});window.scrollBy&&0}};t();setTimeout(t,120);setTimeout(t,500)}}
 addEventListener('hashchange',route);
 let lastDay=today();setInterval(()=>{if(today()!==lastDay){lastDay=today();render()}},60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){render();stravaPull();healthPull();loadBoard(true)}});
@@ -2007,7 +2031,7 @@ function installHTML(){
   return `<div class="notif iosg">${ico}<div class="nb"><div class="nh">Sur iPhone · 1 minute</div><b>Installe Cap 2027 pour recevoir tes rappels</b><p>Sans ça, l’iPhone ne peut pas te prévenir quand ton appli se fissure.</p>
   <ol class="steps"><li><span>1</span><p>Touche ${shareI} <b>Partager</b> en bas de Safari.</p></li><li><span>2</span><p>Choisis ${plusI} <b>« Sur l’écran d’accueil »</b>, puis <b>Ajouter</b>.</p></li><li><span>3</span><p>Ouvre <b>Cap 2027</b> depuis sa nouvelle icône et touche <b>« Activer »</b> pour les rappels.</p></li></ol>
   <p class="small">Fais-le avant d’écrire tes résolutions : l’appli installée repart de zéro.</p></div>${x}</div>`}
- if(ANDROID)return `<div class="notif">${ico}<div class="nb"><div class="nh">Installer sur Android</div><b>Télécharge l’appli Cap 2027, gratuite</b><p>Avec tes rappels, et tes pas, ton sommeil et tes séances qui arrivent tout seuls depuis ta montre.</p><a class="go" href="#reglages" id="toapk" style="display:inline-block;text-decoration:none;text-align:center">Voir comment faire</a></div>${x}</div>`;
+ if(ANDROID)return `<div class="notif">${ico}<div class="nb"><div class="nh">Installer sur Android</div><b>Télécharge l’appli Cap 2027, gratuite</b><p>Avec tes rappels, et tes pas, ton sommeil et tes séances qui arrivent tout seuls depuis ta montre.</p><a class="go" href="#reglages" data-sante="1" id="toapk" style="display:inline-block;text-decoration:none;text-align:center">Voir comment faire</a></div>${x}</div>`;
  if(deferredPrompt)return `<div class="notif">${ico}<div class="nb"><div class="nh">Installer sur Android</div><b>Installe Cap 2027 sur ton téléphone</b><p>Elle s’ouvrira en plein écran, avec son icône, même sans internet.</p><button class="go" id="instb" type="button">Installer</button></div>${x}</div>`;
  return '';
 }
