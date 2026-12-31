@@ -651,7 +651,7 @@ h2.late{color:var(--red)}
 
 <div id="help" role="dialog" aria-modal="true" aria-labelledby="h-t"><div class="cc hc"><h2 id="h-t">Comment ça marche</h2>
  <div class="hl">
-  <div><span class="medal" style="background:#34c759"><svg width="22" height="22" viewBox="0 0 24 24" style="color:#fff"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span><p><b>Tu coches ce que tu as fait, tu gagnes des points.</b> Tâche 10, amélioration 10, sport 15, objectif 2027 50. +5 si c’est une priorité haute, +5 si tu le fais à l’heure prévue dans l’agenda, +10 pour ton bilan du jour, +10 pour chaque résolution tenue dans la journée.</p></div>
+  <div><span class="medal" style="background:#34c759"><svg width="22" height="22" viewBox="0 0 24 24" style="color:#fff"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span><p><b>Tu coches ce que tu as fait, tu gagnes des points.</b> Tâche 10, amélioration 10, sport 15, objectif 2027 50. +5 si c’est une priorité haute, +5 si tu le coches à l’heure prévue dans l’agenda (jusqu’à 15 min après, et seulement si tu l’avais prévu au moins 1 h avant), +10 pour ton bilan du jour, +10 pour chaque résolution tenue dans la journée.</p></div>
   <div><span class="medal" style="background:#ff6b00"><svg width="22" height="22" viewBox="0 0 24 24" fill="#fff"><path d="M12.5 2.2c.6 3 3.1 4.9 4.6 7.3 1.9 3 1.4 7.2-1.6 9.6-2.9 2.3-7.4 2-9.7-.9-2-2.4-1.9-5.8-.2-8.3.5 1.5 1.5 2.6 2.8 3.1-.6-3.8 1-7.4 4.1-10.8z"/></svg></span><p><b>Ton objectif du jour.</b> Atteins ton nombre de points chaque jour : ta journée est validée et ta série (la flamme) monte d’un jour. Un oubli ? Un joker te protège, tous les 7 jours validés.</p></div>
   <div><span class="medal" style="background:#f59e0b"><svg width="22" height="22" viewBox="0 0 24 24" fill="#fff"><rect x="3" y="9" width="18" height="11" rx="2"/><path d="M4 9a8 5 0 0 1 16 0z" opacity=".75"/></svg></span><p><b>Le coffre et les défis.</b> Une journée validée ouvre un coffre surprise. Chaque lundi, trois défis de la semaine rapportent des points en plus.</p></div>
   <div><span class="medal" style="background:#2563eb"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 18.5l5-5.5 4 3 8-9.5"/></svg></span><p><b>Ton niveau monte avec tes points.</b> Débutant, Motivé, Régulier, Solide, Athlète… Il ne descend jamais.</p></div>
@@ -1033,10 +1033,15 @@ function stats(){
  S.level=levelOf(S.xp);S.todayXP=by.get(today())||0;S.goal=goal;
  return S;
 }
+/* Bonus « à l'heure » : depuis le 31/12/2026, il faut avoir prévu l'heure au moins 1 h avant, et cocher entre l'heure prévue (5 min de marge avant) et 15 min après. Les coches plus anciennes gardent l'ancienne règle. */
+const OT_RULE2=Date.UTC(2026,11,31,0,0),OT_AFTER=15,OT_PLAN=60;
+const slotAt=(t,d)=>{const[h,m]=t.time.split(':').map(Number),at=parse(d);at.setHours(h,m,0,0);return at.getTime()};
+const otPlanned=(t,d)=>{const set=t.tset&&t.tset.v===t.time?t.tset.at:(t.createdAt||0);return !!set&&set<=slotAt(t,d)-OT_PLAN*60000};
 function onTime(t,d,ts){
  if(!t.time||(!rec(t)&&t.due&&t.due!==d))return false;
- const[h,m]=t.time.split(':').map(Number),at=parse(d);at.setHours(h,m,0,0);const diff=ts-at.getTime();
- return diff>=-30*60000&&diff<=((+t.dur||30)+30)*60000;
+ const diff=ts-slotAt(t,d);
+ if(ts<OT_RULE2)return diff>=-30*60000&&diff<=((+t.dur||30)+30)*60000;
+ return diff>=-5*60000&&diff<=OT_AFTER*60000&&otPlanned(t,d);
 }
 const weekStart=d=>{const w=(dow(d)+6)%7;return addDays(d,-w)};
 function weekChallenges(S){
@@ -1068,7 +1073,7 @@ function write(id){
 let profSent='';
 function saveProf(){cache();if(db){const j=JSON.stringify(prof);if(j!==profSent)db.doc('profile/me').set(JSON.parse(j)).then(()=>profSent=j).catch(()=>{})}}
 const pending=new Set();
-function put(t,silent){t.updatedAt=Date.now();tasks.set(t.id,t);cache();if(db)write(t.id);else pending.add(t.id);if(!silent)render()}
+function put(t,silent){if(t.time){if(!t.tset||t.tset.v!==t.time)t.tset={v:t.time,at:t.tset?Date.now():(t.createdAt||Date.now())}}else if(t.tset)delete t.tset;t.updatedAt=Date.now();tasks.set(t.id,t);cache();if(db)write(t.id);else pending.add(t.id);if(!silent)render()}
 function remove(id){tasks.delete(id);cache();if(db)write(id);else pending.add(id);render()}
 function setSync(s){mode=s;const el=$('sync');el.className='sync'+(s==='on'||s==='local'?' on':'');el.lastElementChild.textContent={on:'Synchronisé',local:'Enregistré sur cet appareil',wait:'Connexion…',err:'Erreur de synchro, réessai…'}[s]}
 
@@ -1183,7 +1188,7 @@ function extrasHTML(S){
  if(S.todayOk&&!prof.chests[d])h+=`<button class="chest" type="button" data-chest="1"><span class="medal">${gl('chest',28)}</span><span><b>Coffre du jour</b><span>Tu as validé ta journée.</span></span><span class="go">Ouvrir</span></button>`;
  else if(prof.chests[d])h+=`<div class="appt"><span class="medal" style="width:40px;height:40px;background:#f59e0b">${gl('chest',20)}</span><span><small>Coffre du jour ouvert</small><b>+${prof.chests[d]} points bonus. Reviens demain pour le suivant.</b></span></div>`;
  const nx=todayItems().filter(t=>t.time&&!doneOn(t,d)&&toMin(t.time)+(+t.dur||30)>=nowM).sort((a,b)=>a.time.localeCompare(b.time))[0];
- if(nx){const diff=toMin(nx.time)-nowM;h+=`<button class="appt" type="button" data-open="${esc(nx.id)}"><span class="tm">${esc(nx.time)}</span><span><small>${diff>0?'Dans '+fmtDur(diff):'En ce moment'} · +5 points si tu le fais à l’heure</small><b>${esc(nx.title)}</b></span></button>`}
+ if(nx){const diff=toMin(nx.time)-nowM;h+=`<button class="appt" type="button" data-open="${esc(nx.id)}"><span class="tm">${esc(nx.time)}</span><span><small>${diff>0?'Dans '+fmtDur(diff):'En ce moment'} · ${!otPlanned(nx,d)?'prévu trop tard pour le bonus +5':nowM>toMin(nx.time)+OT_AFTER?'trop tard pour le bonus +5':'+5 points si tu le coches avant '+pad(Math.floor((toMin(nx.time)+OT_AFTER)/60)%24)+':'+pad((toMin(nx.time)+OT_AFTER)%60)}</small><b>${esc(nx.title)}</b></span></button>`}
  return h;
 }
 function agendaTop(){
@@ -1647,7 +1652,7 @@ function healthStatus(){const H=prof.health||{},last=+H.last||0,td=(H.days||{})[
 const healthGain=`<p class="note" style="margin:10px 0 0">Chaque séance de 5 minutes ou plus se coche toute seule (+15 points), ton sommeil se remplit tout seul, et tu gagnes +10 points les jours où tu atteins ton objectif de pas. Dans le classement, tu es marqué <b class="ver">✓ vérifié</b>.</p>`;
 function sportAppsHTML(){
  if(IN_CLAUDE)return '';
- const head='<h2 id="sante">Mon téléphone, ma montre et mes applis santé</h2>';
+ const head='<h2 id="sante" style="scroll-margin-top:12px">Mon téléphone, ma montre et mes applis santé</h2>';
  if(!API||!CFG)return head+`<div class="panel"><p class="note" style="margin:0">Bientôt : relie ton téléphone et ta montre.</p></div>`;
  const strava=CFG.strava?`<div class="pushrow" style="padding:0;margin:14px 0 0">${lsGet('cap2027.strava')?`<p><b>Strava est relié.</b></p><button class="ghost" type="button" id="stoff">Délier</button>`:`<p>Tu utilises Strava ? Tu peux aussi le relier.</p><button class="stv" type="button" id="ston">Relier Strava</button>`}</div>`:'';
  let body='';
@@ -1681,7 +1686,7 @@ function sportAppsHTML(){
   ${xferCode?`<div class="xcode">${xferCode.replace(/(\d{3})(\d{3})/,'$1 $2')}</div><p class="note" style="margin:0">Valable 24 heures. Note-le.</p>`:`<button class="ghost hbtn" type="button" id="xmake">Créer mon code de transfert</button>`}
   <p class="hl2">2. Installe l’appli</p>
   <ol class="hsteps"><li>Touche le bouton ci-dessous : le fichier <b>cap2027.apk</b> se télécharge.</li><li>Ouvre-le (dans la notification ou dans <i>Téléchargements</i>). Si le téléphone le demande, touche <b>Paramètres</b> et autorise <b>Installer des applis inconnues</b> pour ton navigateur, puis reviens et touche <b>Installer</b>.</li><li>Si Google Play Protect affiche un message, touche <b>Plus de détails</b> puis <b>Installer quand même</b> : l’appli ne vient pas du Play Store, c’est normal.</li><li>Ouvre Cap 2027, tape ton code de transfert, puis relie ton téléphone dans les Réglages.</li></ol>
-  <a class="go hbtn" href="${APK_URL}" id="apkdl">Télécharger l’appli Android</a>`;
+  <a class="go hbtn" href="${APK_URL}" id="apkdl">Télécharger l’appli</a>`;
  }else body=`<p class="note" style="margin:0">Ouvre Cap 2027 sur ton téléphone pour relier ta montre et tes applis santé.</p>`;
  return head+`<div class="panel hp">${body}${strava}</div>`;
 }
@@ -1867,7 +1872,7 @@ const edit=(fn,slow)=>{const t=tasks.get(openId);if(!t)return;const c={...t,log:
 $('d-title').oninput=e=>edit(t=>t.title=e.target.value.replace(/\n/g,' '),true);
 $('d-notes').oninput=e=>edit(t=>t.notes=e.target.value,true);
 $('d-due').onchange=e=>edit(t=>t.due=e.target.value);
-$('d-time').onchange=e=>edit(t=>{t.time=e.target.value;if(t.time&&!t.dur)t.dur=30});
+$('d-time').onchange=e=>edit(t=>{t.time=e.target.value;if(t.time&&!t.dur)t.dur=30;if(t.time)t.tset={v:t.time,at:Date.now()};else delete t.tset});
 $('d-dur').onchange=e=>edit(t=>t.dur=+e.target.value);
 $('d-repeat').onchange=e=>edit(t=>{t.repeat=e.target.value});
 $('d-prio').onchange=e=>edit(t=>t.prio=+e.target.value);
@@ -2031,7 +2036,7 @@ function installHTML(){
   return `<div class="notif iosg">${ico}<div class="nb"><div class="nh">Sur iPhone · 1 minute</div><b>Installe Cap 2027 pour recevoir tes rappels</b><p>Sans ça, l’iPhone ne peut pas te prévenir quand ton appli se fissure.</p>
   <ol class="steps"><li><span>1</span><p>Touche ${shareI} <b>Partager</b> en bas de Safari.</p></li><li><span>2</span><p>Choisis ${plusI} <b>« Sur l’écran d’accueil »</b>, puis <b>Ajouter</b>.</p></li><li><span>3</span><p>Ouvre <b>Cap 2027</b> depuis sa nouvelle icône et touche <b>« Activer »</b> pour les rappels.</p></li></ol>
   <p class="small">Fais-le avant d’écrire tes résolutions : l’appli installée repart de zéro.</p></div>${x}</div>`}
- if(ANDROID)return `<div class="notif">${ico}<div class="nb"><div class="nh">Installer sur Android</div><b>Télécharge l’appli Cap 2027, gratuite</b><p>Avec tes rappels, et tes pas, ton sommeil et tes séances qui arrivent tout seuls depuis ta montre.</p><a class="go" href="#reglages" data-sante="1" id="toapk" style="display:inline-block;text-decoration:none;text-align:center">Voir comment faire</a></div>${x}</div>`;
+ if(ANDROID)return `<div class="notif">${ico}<div class="nb"><div class="nh">Installer l’appli</div><b>Télécharge l’appli Cap 2027, gratuite</b><p>Avec tes rappels, et tes pas, ton sommeil et tes séances qui arrivent tout seuls depuis ta montre.</p><a class="go" href="#reglages" data-sante="1" id="toapk" style="display:inline-block;text-decoration:none;text-align:center">Télécharger l’appli</a></div>${x}</div>`;
  if(deferredPrompt)return `<div class="notif">${ico}<div class="nb"><div class="nh">Installer sur Android</div><b>Installe Cap 2027 sur ton téléphone</b><p>Elle s’ouvrira en plein écran, avec son icône, même sans internet.</p><button class="go" id="instb" type="button">Installer</button></div>${x}</div>`;
  return '';
 }
