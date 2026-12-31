@@ -1569,6 +1569,8 @@ function boardHTML(){
  loadBoard();
  const LG=BOARD&&BOARD.league;
  const head=(LG?`<h2>Ligue « ${esc(LG.n)} » <small>points de l’année</small></h2>`:`<h2>Classement 2027 <small>points de l’année</small></h2>`)+leagueTabs();
+ const rS=stats();let rY=0;for(const[d,v]of rS.rby||[])if(d>=SEASON_FROM)rY+=v;
+ const rNote=prof.pseudo&&rY?`<p class="rpriv" style="margin:-4px 2px 10px">🔒 Ici, tes points sans tes résolutions : ${boardPts(rS).y} points. Tes résolutions (${rY} points) restent rien qu’à toi.</p>`:'';
  if(!prof.pseudo)return head+`<div class="board"><div class="brow"><span class="medal" style="background:#f97316;width:40px;height:40px">${gl('star',20)}</span><div class="nm">Entre dans le classement<small>Choisis un pseudo et une photo, et grimpe toute l’année.</small></div><a class="cta" href="#reglages">Choisir</a></div></div>`;
  if(!BOARD)return head+`<div class="board"><p class="bnote">Chargement du classement…</p></div>`;
  const L=PICK?BOARD.list:BOARD.list.slice(0,20),me=BOARD.me;
@@ -1584,7 +1586,7 @@ function boardHTML(){
  const feed=(BOARD.feed||[]).length?`<h2>Ça bouge <small>qui double qui</small></h2><div class="board">${BOARD.feed.map(f=>`<div class="brow"><span class="mv up">▲</span><span class="nm"><b>${esc(f.a)}</b> vient de doubler <b>${esc(f.b)}</b><small>${ago(f.ts)}</small></span></div>`).join('')}</div>`:'';
  if(PICK)return head+`<p class="pickhint">Touche les joueurs à inviter dans ta ligue. Quelqu’un n’est pas dans la liste ? Tu pourras taper son pseudo.</p><div class="board">${h}</div><div class="pickbar"><button type="button" class="ghost" id="pick-off">Annuler</button><button type="button" class="go" id="pick-go">${PICK.size?`Inviter ${PICK.size} joueur${PICK.size>1?'s':''}`:'Inviter'}</button></div>`;
  const pick=`<button type="button" class="pickon" id="pick-on">👥 Choisir des joueurs pour ma ligue</button>`;
- return head+champ+pick+`<div class="board">${h}${tip?`<p class="bnote">${tip}</p>`:''}</div>
+ return head+rNote+champ+pick+`<div class="board">${h}${tip?`<p class="bnote">${tip}</p>`:''}</div>
  <p class="note">Le 1er de chaque semaine devient <b>Champion de la semaine</b> : titre 🏆 et +100 points à dépenser (+60 et +30 pour les 2e et 3e). 7 jours de série = couronne 👑 sur ta photo.</p>`+feed;
 }
 function ago(ts){const m=Math.round((Date.now()-ts)/60000);return m<60?`il y a ${Math.max(1,m)} min`:m<1440?`il y a ${Math.round(m/60)} h`:`il y a ${Math.round(m/1440)} j`}
