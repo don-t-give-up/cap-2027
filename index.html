@@ -643,7 +643,7 @@ h2.late{color:var(--red)}
    <label for="d-due">Échéance</label><input type="date" id="d-due">
    <label for="d-time">Heure</label><input type="time" id="d-time">
    <label for="d-dur">Durée</label><select id="d-dur"><option value="15">15 min</option><option value="30">30 min</option><option value="45">45 min</option><option value="60">1 h</option><option value="90">1 h 30</option><option value="120">2 h</option><option value="180">3 h</option></select>
-   <label for="d-repeat">Répétition</label><select id="d-repeat"><option value="none">Une seule fois</option><option value="daily">Chaque jour</option><option value="weekdays">En semaine</option><option value="weekly">Chaque semaine</option></select>
+   <label for="d-repeat" hidden>Répétition</label><select id="d-repeat" hidden><option value="none">Une seule fois</option><option value="daily">Chaque jour</option><option value="weekdays">En semaine</option><option value="weekly">Chaque semaine</option></select>
    <label for="d-prio">Priorité</label><select id="d-prio"><option value="0">Normale</option><option value="2">Haute (+5 points)</option></select>
    <span class="l">Rapporte</span><span id="d-xp"></span>
   </div>
@@ -681,7 +681,7 @@ h2.late{color:var(--red)}
  <button type="button" id="o-bot" class="obot" hidden aria-pressed="false"><span class="bx"></span><span class="bt">Je ne suis pas un robot</span><small>🛡️ Cap 2027</small></button>
  <h3>Ton objectif de chaque jour</h3>
  <div class="goals" id="o-goals"></div>
- <h3>Des habitudes pour commencer ? <small style="font-weight:400;color:var(--ink2)">(facultatif)</small></h3>
+ <h3>Des résolutions pour commencer ? <small style="font-weight:400;color:var(--ink2)">(facultatif)</small></h3>
  <div class="chips" id="o-sug"></div>
  <button class="go" id="o-go" type="button">C’est parti</button>
  <div id="o-xfer" hidden><h3>Tu avais déjà Cap 2027 dans ton navigateur ?</h3><p style="margin:0 0 8px">Tape ton code de transfert pour tout retrouver.</p><div style="display:flex;gap:8px"><input id="o-code" inputmode="numeric" placeholder="123 456" maxlength="7" style="flex:1"><button class="go" id="o-codeb" type="button" style="width:auto;margin:0;padding:0 18px">Récupérer</button></div></div>
@@ -807,7 +807,7 @@ function resoAfter(r,b){const st=resoSt(r);
  else if(st.held>b.held&&RMILE[st.held])celebrate({k:r.e+' '+r.t,t:RMILE[st.held],p:st.held+' jour'+(st.held>1?'s':'')+' tenus en '+RYEAR+'. Prochaine étape : '+st.next+' jours.',e:r.e,c:'linear-gradient(135deg,#34d399,#0ea5e9)'});
  else if(st.held>b.held)toast(b.lvl?'Réparée ! +5 points. On ne lâche rien !':'Bravo, +5 points ! Continue comme ça 💪')}
 function resoAct(id,act,day){const r=prof.resos.find(x=>x.id===id);if(!r)return;const b=resoSt(r);r.log={...(r.log||{})};r.rel={...(r.rel||{})};day=day||today();
- if(act==='chk'){if(r.log[day])delete r.log[day];else r.log[day]=1}
+ if(act==='chk'){if(r.log[day]){delete r.log[day];if(r.lp)delete r.lp[day]}else r.log[day]=1}
  else if(act==='plus')r.log[day]=Math.min(30,(+r.log[day]||0)+1);
  else if(act==='minus'){r.log[day]=Math.max(0,(+r.log[day]||0)-1);if(!r.log[day])delete r.log[day]}
  else if(act==='rel'){if(r.rel[day])delete r.rel[day];else{r.rel[day]=1;toast('Pas grave. Ce qui compte, c’est de repartir dès maintenant.')}}
@@ -1017,7 +1017,7 @@ function stats(){
  S.stepDays=0;const sg=+prof.stepGoal||8000;for(const[d,n]of Object.entries((prof.health&&prof.health.days)||{})){if((+n.steps||0)>=sg){by.set(d,(by.get(d)||0)+10);S.xp+=10;S.stepDays++}}
  S.cntDays=0;for(const[d,m]of Object.entries(prof.counts||{})){let x=0;for(const c of prof.counters||[])if((+m[c.id]||0)>=c.g&&x<15)x+=5;if(x){by.set(d,(by.get(d)||0)+x);S.xp+=x;S.cntDays++}}
  S.jdays=0;for(const[d,t]of Object.entries(prof.journal||{})){if(String(t||'').trim().length>=10){by.set(d,(by.get(d)||0)+5);S.xp+=5;S.jdays++}}
- S.rdays=0;S.rby=new Map();for(const r of prof.resos||[])for(let x=rStart(r),i=0;x<=today()&&i<800;x=addDays(x,1),i++)if(rHeld(r,x)){by.set(x,(by.get(x)||0)+RESO_PTS);S.rby.set(x,(S.rby.get(x)||0)+RESO_PTS);S.xp+=RESO_PTS;S.rdays++}
+ S.rdays=0;S.rby=new Map();for(const r of prof.resos||[])for(let x=rStart(r),i=0;x<=today()&&i<800;x=addDays(x,1),i++)if(rHeld(r,x)){const v=(r.lp&&+r.lp[x])||RESO_PTS;by.set(x,(by.get(x)||0)+v);S.rby.set(x,(S.rby.get(x)||0)+v);S.xp+=v;S.rdays++;S.count++;if(r.hk==='sport')S.sport++}
  S.checks=0;for(const[d,c]of Object.entries(prof.checkins||{})){if(!c||!c.mood)continue;const x=10+(+c.sleep>=prof.sleepGoal?5:0);S.xp+=x;S.checks++;by.set(d,(by.get(d)||0)+x)}
  for(const v of by.values())S.maxDay=Math.max(S.maxDay,v);
  const goal=prof.goal||40,ok=d=>(by.get(d)||0)>=goal;
@@ -1259,14 +1259,14 @@ function periodStats(S,pre){
  for(const[d,c]of Object.entries(prof.checkins||{}))if(inP(d)&&c){if(c.mood)R.moods[c.mood-1]++;if(c.sleep!==undefined&&c.sleep!==''&&+c.sleep>0){R.sleep+=+c.sleep;R.sleepN++}}
  R.journal=Object.entries(prof.journal||{}).filter(([d,t])=>inP(d)&&String(t||'').trim()).length;
  R.cnt=(prof.counters||[]).map(c=>({...c,tot:Object.entries(prof.counts||{}).filter(([d])=>inP(d)).reduce((a,[,m])=>a+(+m[c.id]||0),0)})).filter(c=>c.tot>0);
- let top=null;for(const t of tasks.values())if(rec(t)){const n=Object.keys(t.log||{}).filter(inP).length;if(n&&(!top||n>top.n))top={t:t.title,n}}R.top=top;
+ let top=null;for(const t of prof.resos||[]){const n=Object.keys(t.log||{}).filter(inP).filter(x=>rHeld(t,x)).length;if(n&&(!top||n>top.n))top={t:t.t,n}}R.top=top;
  return R;
 }
 function storySlides(R,label,year){
  const sl=[],mi=R.moods.indexOf(Math.max(...R.moods)),good=R.moods[3]+R.moods[4],name=prof.name?esc(prof.name):'';
  sl.push({c:'linear-gradient(160deg,#2563eb,#7c3aed)',h:`<small>${year?'Ton année':'Ton bilan de'}</small><big>${esc(label)}</big><p>${name?name+', voici':'Voici'} tout ce que tu as accompli. Touche l’écran pour avancer.</p>`,e:year?'🏆':'📅'});
  sl.push({c:'linear-gradient(160deg,#f59e0b,#ef4444)',e:'⚡',h:`<big>${R.pts.toLocaleString('fr-FR')}</big><small>points gagnés</small><p>${R.valid} jour${R.valid>1?'s':''} où tu as atteint ton objectif${R.best>1?`, et une série de <b>${R.best} jours</b> d’affilée`:''}.</p>`});
- sl.push({c:'linear-gradient(160deg,#16a34a,#0d9488)',e:'✅',h:`<big>${R.done}</big><small>chose${R.done>1?'s':''} faite${R.done>1?'s':''}</small><p>${R.top?`Ta meilleure habitude : <b>${esc(R.top.t)}</b>, ${R.top.n} fois.`:'Chaque chose cochée compte.'}${R.early?` Dont ${R.early} avant 9 h, bravo le lève-tôt !`:''}</p>`});
+ sl.push({c:'linear-gradient(160deg,#16a34a,#0d9488)',e:'✅',h:`<big>${R.done}</big><small>chose${R.done>1?'s':''} faite${R.done>1?'s':''}</small><p>${R.top?`Ta résolution la mieux tenue : <b>${esc(R.top.t)}</b>, ${R.top.n} fois.`:'Chaque chose cochée compte.'}${R.early?` Dont ${R.early} avant 9 h, bravo le lève-tôt !`:''}</p>`});
  if(R.sport||R.steps)sl.push({c:'linear-gradient(160deg,#e11d74,#f97316)',e:'🏃',h:`<big>${R.sport}</big><small>séance${R.sport>1?'s':''} de sport</small><p>${R.steps?`${fmtN(R.steps)} pas au total, soit ${fmtN(R.steps/Math.max(1,R.stepDays))} par jour en moyenne.`:'Continue de bouger !'}</p>`});
  if(R.moods.some(x=>x)||R.sleepN)sl.push({c:'linear-gradient(160deg,#0891b2,#2563eb)',e:'😊',h:`${R.moods.some(x=>x)?`<div class="stface">${face(mi,96)}</div><small>Ton humeur la plus fréquente : ${MOODS[mi][0]}</small>`:''}<p>${good?`${good} jour${good>1?'s':''} de bonne humeur. `:''}${R.sleepN?`Tu as dormi ${String(Math.round(R.sleep/R.sleepN*10)/10).replace('.',',')} h par nuit en moyenne.`:''}${R.journal?` Et ${R.journal} page${R.journal>1?'s':''} dans ton journal.`:''}</p>`});
  if(R.cnt.length)sl.push({c:'linear-gradient(160deg,#7c3aed,#db2777)',e:'🔢',h:`<small>Tes compteurs</small><div class="stc">${R.cnt.slice(0,5).map(c=>`<div><span>${esc(c.e)}</span><b>${fmtN(c.tot)}</b><em>${esc(c.n)}</em></div>`).join('')}</div>`});
@@ -1296,7 +1296,7 @@ async function shareStory(){
  const box=(x,y,big,small)=>{g.fillStyle='rgba(255,255,255,.14)';g.beginPath();g.roundRect(x,y,440,250,36);g.fill();g.fillStyle='#fff';g.font='800 100px system-ui,sans-serif';g.fillText(big,x+220,y+130);g.font='600 38px system-ui,sans-serif';g.fillText(small,x+220,y+195)};
  box(80,340,R.pts.toLocaleString('fr-FR'),'points');box(560,340,String(R.done),'choses faites');
  box(80,630,String(R.valid),'jours validés');box(560,630,R.sport?String(R.sport):String(R.best),R.sport?'séances de sport':'jours de série');
- g.font='600 40px system-ui,sans-serif';g.fillStyle='#fff';const lines=[];if(R.top)lines.push('Meilleure habitude : '+R.top.t+' ('+R.top.n+' fois)');if(R.steps)lines.push(fmtN(R.steps)+' pas au total');lines.forEach((l,k)=>g.fillText(l.length>44?l.slice(0,43)+'…':l,W/2,1000+k*60));
+ g.font='600 40px system-ui,sans-serif';g.fillStyle='#fff';const lines=[];if(R.top)lines.push('Résolution la mieux tenue : '+R.top.t+' ('+R.top.n+' fois)');if(R.steps)lines.push(fmtN(R.steps)+' pas au total');lines.forEach((l,k)=>g.fillText(l.length>44?l.slice(0,43)+'…':l,W/2,1000+k*60));
  g.font='800 54px system-ui,sans-serif';g.fillText('Cap 2027',W/2,1240);g.font='500 32px system-ui,sans-serif';g.fillText('Rejoins-moi : don-t-give-up.github.io/cap-2027',W/2,1290);
  const url=cv.toDataURL('image/png'),txt=`Mon bilan Cap 2027 (${label}) : ${R.pts} points, ${R.done} choses faites, ${R.valid} jours validés.`;
  if(NATIVE&&NATIVE.shareImage){try{NATIVE.shareImage(url,txt);return}catch(e){}}
@@ -1310,7 +1310,7 @@ function monthCard(S){
  let yc='';if((m===12&&day>=26||m===1&&day<=10)){const yr=String(m===12?y:y-1);if(prof.yearSeen!==yr&&[...S.by.keys()].some(x=>x.startsWith(yr)))yc=`<div class="recap mc"><span class="medal" style="background:linear-gradient(160deg,#f59e0b,#7c3aed)">🏆</span><div><small>C’est prêt</small><b>Ton année ${yr}</b><p>Tous tes chiffres de l’année, en belles cartes à partager.</p><button type="button" class="go2" data-story="${yr}" data-year="1">Voir mon année</button></div><button class="x" type="button" data-storyx="y${yr}" aria-label="Masquer">✕</button></div>`}
  if(day>5)return yc;const pm=m===1?`${y-1}-12`:`${y}-${String(m-1).padStart(2,'0')}`;
  if(prof.monthSeen===pm||![...S.by.keys()].some(x=>x.startsWith(pm)))return yc;
- return yc+`<div class="recap mc"><span class="medal" style="background:linear-gradient(160deg,#2563eb,#7c3aed)">📅</span><div><small>C’est prêt</small><b>Ton bilan de ${MNAME[+pm.slice(5)-1]}</b><p>Points, habitudes, sport, humeur : ton mois en un coup d’œil.</p><button type="button" class="go2" data-story="${pm}">Voir mon bilan</button></div><button class="x" type="button" data-storyx="m${pm}" aria-label="Masquer">✕</button></div>`;
+ return yc+`<div class="recap mc"><span class="medal" style="background:linear-gradient(160deg,#2563eb,#7c3aed)">📅</span><div><small>C’est prêt</small><b>Ton bilan de ${MNAME[+pm.slice(5)-1]}</b><p>Points, résolutions, sport, humeur : ton mois en un coup d’œil.</p><button type="button" class="go2" data-story="${pm}">Voir mon bilan</button></div><button class="x" type="button" data-storyx="m${pm}" aria-label="Masquer">✕</button></div>`;
 }
 function monthsHTML(S){
  const ks=[...S.by.keys()].filter(d=>(S.by.get(d)||0)>0);if(!ks.length)return '';
@@ -1331,7 +1331,7 @@ function statsHTML(S){
  const all=[...tasks.values()];
  const kinds=Object.entries(KINDS).map(([k,v])=>{let f=0;all.filter(t=>t.kind===k).forEach(t=>{f+=rec(t)?Object.keys(t.log||{}).length:t.done?1:0});return [v,f]});
  const km=Math.max(1,...kinds.map(k=>k[1]));
- const habits=all.filter(rec);
+ const habits=(prof.resos||[]).filter(r=>r.k!=='arret');
  return `<div class="kpis"><div class="kpi o"><span>Série actuelle</span><b>${S.streak} j</b><small>record : ${S.best} j</small></div>
  <div class="kpi g"><span>Fait sur 7 jours</span><b>${wp?Math.round(wf/wp*100):0}%</b><small>${wf} sur ${wp} prévus</small></div>
  <div class="kpi y"><span>points total</span><b>${S.xp}</b><small>${S.count} choses faites</small></div>
@@ -1341,7 +1341,7 @@ function statsHTML(S){
  <div class="axis">${cols.map(([x],i)=>{const k=i%7===2||i===29;return `<span class="${k?'k':''}">${k?(i===29?'Auj.':parse(x).getDate()+'/'+(parse(x).getMonth()+1)):''}</span>`}).join('')}</div>
  <p class="note">${tp?`${tf} faits sur ${tp} prévus en 30 jours.`:'Le graphique se remplit dès que tu coches tes premières choses.'}</p></div>
  <h2>Par type <small>choses faites</small></h2><div class="panel kinds">${kinds.map(([v,f])=>`<div class="kr"><span>${v.n}</span><div class="tr"><i style="width:${f/km*100}%;background:${v.c}"></i></div><b>${f}</b></div>`).join('')}</div>
- <h2>Habitudes <small>14 derniers jours</small></h2>${habits.length?`<div class="panel habits">${habits.map(t=>`<div class="hb"><span>${esc(t.title)}</span><div class="cells">${Array.from({length:14},(_,i)=>{const x=addDays(d,i-13);const c=!occurs(t,x)?(x<t.created?'x':''):doneOn(t,x)?'y':x<d?'n':'';return `<i class="${c}${x===d?' t':''}" title="${fmtShort(x)}"></i>`}).join('')}</div></div>`).join('')}</div>`:'<div class="empty"><p>Donne une répétition à une chose (chaque jour, en semaine…) pour la suivre ici.</p></div>'}
+ <h2>Résolutions <small>14 derniers jours</small></h2>${habits.length?`<div class="panel habits">${habits.map(t=>`<div class="hb"><span>${esc((t.e||'🎯')+' '+t.t)}</span><div class="cells">${Array.from({length:14},(_,i)=>{const x=addDays(d,i-13);const c=x<rStart(t)?'x':rHeld(t,x)?'y':x<d?'n':'';return `<i class="${c}${x===d?' t':''}" title="${fmtShort(x)}"></i>`}).join('')}</div></div>`).join('')}</div>`:'<div class="empty"><p>Ajoute une résolution pour la suivre ici, jour après jour.</p></div>'}
  <h2>Humeur et sommeil <small>14 derniers jours</small></h2><div class="panel">${(()=>{const ds=Array.from({length:14},(_,i)=>addDays(d,i-13)),g=prof.sleepGoal,mx=Math.max(g+2,...ds.map(x=>+(prof.checkins[x]||{}).sleep||0));
   return `<div class="mood14">${ds.map(x=>{const m=(prof.checkins[x]||{}).mood;return `<i title="${fmtShort(x)}${m?' : '+MOODS[m-1][0]:''}" style="${m?'background:'+MOODS[m-1][1]:''}"></i>`}).join('')}</div>
   <div class="sl14"><span class="gl" style="bottom:${g/mx*100}%"></span>${ds.map(x=>{const v=+(prof.checkins[x]||{}).sleep||0;return `<i class="${v>=g?'ok':''}" style="height:${v/mx*100}%" title="${fmtShort(x)} : ${v} h"></i>`}).join('')}</div>
@@ -1806,7 +1806,21 @@ async function stravaPull(){
   if(n||was!==!!r.linked)render();
  }catch(e){}pulling=false;
 }
-function render(){
+// Les habitudes deviennent des résolutions : une tâche, c'est une fois ; une résolution, c'est toute l'année.
+function migrateHabits(){
+ const hs=[...tasks.values()].filter(rec);if(!hs.length)return;
+ if(!Array.isArray(prof.resos))prof.resos=[];
+ for(const t of hs){
+  const id='h_'+t.id,o=resoKind(t.title||''),wk=t.repeat==='weekly';
+  let r=prof.resos.find(x=>x.id===id);
+  if(!r){r={id,t:String(t.title||'').slice(0,60),e:o.e,k:wk?'sem':'jour',q:o.k==='jour'&&o.q?o.q:'Fait aujourd’hui ?',start:/^\d{4}-\d{2}-\d{2}$/.test(t.created||'')?t.created:today(),log:{},rel:{},lp:{},hk:t.kind};if(wk)r.n=1;prof.resos.push(r)}
+  r.log=r.log||{};r.lp=r.lp||{};const xp=xpOf(t);
+  for(const d of Object.keys(t.log||{})){if(!/^\d{4}-\d{2}-\d{2}$/.test(d))continue;r.log[d]=1;r.lp[d]=xp;if(d<r.start)r.start=d}
+  tasks.delete(t.id);if(db)write(t.id);else pending.add(t.id);
+ }
+ cache();saveProf();
+}
+function render(){migrateHabits();
  const v=VIEWS.find(x=>x.id===view)||VIEWS[0],d=today(),S=stats();
  nativeState(S);
  document.body.dataset.view=view;
@@ -1827,7 +1841,7 @@ function render(){
   const rl=q?[]:resoList(),rTodo=rl.filter(r=>!resoSt(r).today),rDone=rl.filter(r=>resoSt(r).today),fait=it.filter(dn).sort(sortT);
   h=group('En retard',late,true,'late')+group('À faire aujourd’hui',todo.filter(t=>!rec(t)).sort(sortT),true)+group('Habitudes',todo.filter(rec).sort(sortT),true)+rgroup('Résolutions à tenir',rTodo)
    +((fait.length||rDone.length)?`<h2 class="donegrp">✅ Fait aujourd’hui <small>${fait.length+rDone.length}</small></h2><div class="group">${fait.map(t=>rowHTML(t,true)).join('')}${rDone.map(resoRowHTML).join('')}</div>`:'');
-  if(!h)h=tasks.size?`<div class="empty"><b>Rien de prévu aujourd’hui</b><p>Ajoute une chose, ou choisis une habitude.</p><div class="chips">${sugChips()}</div></div>`:`<div class="empty"><b>Commence par une chose</b><p>Coche-la pour gagner tes premiers points.</p><div class="chips">${sugChips()}</div></div>`;
+  if(!h)h=tasks.size?`<div class="empty"><b>Rien de prévu aujourd’hui</b><p>Ajoute une chose, ou choisis une résolution.</p><div class="chips">${sugChips()}</div></div>`:`<div class="empty"><b>Commence par une chose</b><p>Coche-la pour gagner tes premiers points.</p><div class="chips">${sugChips()}</div></div>`;
  } else if(view==='liste'){
   top=`<div class="filters"><div class="scroll"><div class="tchips" id="lk">${[['all','Tout','var(--ink3)'],...Object.entries(KINDS).map(([k,x])=>[k,x.n,x.c])].map(([k,n,c])=>`<button type="button" data-k="${k}" aria-pressed="${lf.k===k}"><i style="background:${c}"></i>${n}</button>`).join('')}</div></div><div class="seg" id="ls">${[['open','À faire'],['done','Faites']].map(([k,n])=>`<button type="button" data-s="${k}" aria-pressed="${lf.s===k}">${n}</button>`).join('')}</div></div>`;
   let a=[...tasks.values()].filter(match).filter(t=>lf.k==='all'||t.kind===lf.k).sort(sortT);
@@ -1846,7 +1860,7 @@ function render(){
  else h=statsHTML(S);
  $('top').innerHTML=top;$('list').innerHTML=h;crackUpd();
  const kd=view==='liste'&&lf.k!=='all'?lf.k:$('addk').value||'tache';
- $('addk').innerHTML=Object.entries(KINDS).map(([k,x])=>`<option value="${k}"${k===kd?' selected':''}>${x.n.replace(' 2027','')}</option>`).join('');
+ $('addk').innerHTML=Object.entries(KINDS).map(([k,x])=>`<option value="${k}"${k===kd?' selected':''}>${x.n.replace(' 2027','')} · une fois</option>`).join('')+`<option value="reso"${kd==='reso'?' selected':''}>🎯 Résolution · toute l’année</option>`;
  $('add').placeholder=view==='agenda'?'Ajouter…':view==='liste'&&lf.k==='objectif'?'Nouvel objectif 2027…':view==='liste'&&lf.k==='sport'?'Nouvelle séance de sport…':'Nouvelle chose à faire…';
  $('hideb')&&($('hideb').onclick=()=>{const hh=new Date().getHours();try{localStorage.setItem('cap2027.hide',today()+(hh<12?'m':hh>=18?'s':'a'))}catch(e){}$('banner').innerHTML=''});
  $('notifb')&&($('notifb').onclick=enableNotif);$('expb')&&($('expb').onclick=exportData);$('impf')&&($('impf').onchange=importData);
@@ -1933,7 +1947,7 @@ $('o-go').onclick=async()=>{
  }
  if(false){const b=$('o-bot');b.classList.remove('need');void b.offsetWidth;b.classList.add('need');b.scrollIntoView({block:'center',behavior:'smooth'});toast('Coche « Je ne suis pas un robot »');return}
  prof.name=$('o-name').value.trim();prof.goal=oGoal;prof.onb=true;saveProf();
- oSel.forEach(i=>{const s=SUG[i];create(s[0],{kind:s[1],repeat:s[2],due:''})});
+ oSel.forEach(i=>{const s=SUG[i];if(s[2]!=='none'){if(!(prof.resos||[]).some(r=>r.t===s[0])){const o=resoKind(s[0]);prof.resos.push({id:uid(),t:s[0],e:o.e,k:o.k,n:o.n,u:o.u,q:o.q,start:today(),log:{},rel:{},hk:s[1]})}}else create(s[0],{kind:s[1]})});saveProf();
  $('onb').classList.remove('on');render();stravaPull();healthPull(true);
  if(!IN_CLAUDE&&API){prof.nameShare=true;saveProf();sendName();if(prof.pseudo){lastScore='';syncScore(stats());loadBoard(true);toast('Bienvenue dans le classement, '+prof.pseudo+' !');if(lsGet('cap2027.pendingLeague'))setTimeout(()=>joinLeague(lsGet('cap2027.pendingLeague')),900)}else ensurePseudo()}
 };
@@ -1951,7 +1965,7 @@ $('pks').onclick=e=>{
 $('pks').onchange=e=>{if(e.target.name==='pkl'){pkCode=e.target.value;pkPaint();if(!pkCode&&$('pk-name'))$('pk-name').focus()}};
 $('pks').onkeydown=e=>{if(e.key==='Enter'&&e.target.id==='pk-add'){e.preventDefault();$('pk-addb').click()}else if(e.key==='Escape')pickClose()};
 $('list').onclick=e=>{
- const s=e.target.closest('[data-sug]');if(s){const[t,k,r]=SUG[+s.dataset.sug];create(t,{kind:k,repeat:r,...(r==='none'?{}:{due:''})});toast('Ajouté : '+t);return}
+ const s=e.target.closest('[data-sug]');if(s){const[t,k,r]=SUG[+s.dataset.sug];if(r!=='none'){addReso(t);return}create(t,{kind:k});toast('Ajouté : '+t);return}
  const ch=e.target.closest('[data-chest]');if(ch){const d=today();if(!prof.chests[d]){const x=10+Math.floor(Math.random()*21);prof.chests[d]=x;saveProf();render();celebrate({k:'Coffre du jour',t:'+'+x+' points bonus',p:'Reviens demain : un nouveau coffre t’attend si tu valides ta journée.',g:'chest',c:'linear-gradient(135deg,#f59e0b,#f97316)'})}return}
  const cl=e.target.closest('[data-claim]');if(cl){const B=stats();prof.claims[cl.dataset.claim]=+cl.dataset.xp;saveProf();const A=stats();render();celebrate({k:'Défi récupéré',t:'+'+cl.dataset.xp+' points',p:'Bien joué. Trois nouveaux défis arrivent lundi.',g:'bolt',c:'linear-gradient(135deg,#f5b300,#f97316)'});if(A.level>B.level)celebrate({k:'Niveau supérieur',t:'Niveau '+A.level+' : '+lvlName(A.level),p:'Continue comme ça.',g:'rocket',c:'linear-gradient(160deg,#3d9bff,#0050d0)'});return}
  const by=e.target.closest('[data-buy]');if(by){buy(by.dataset.buy);return}
@@ -2014,7 +2028,7 @@ $('top').onclick=e=>{
  const s=e.target.closest('[data-s]');if(s){lf.s=s.dataset.s;render()}
 };
 $('add').oninput=()=>{$('addb').disabled=!$('add').value.trim()};
-$('addf').onsubmit=e=>{e.preventDefault();const v=$('add').value.trim();if(!v)return;const k=view==='agenda'?'tache':$('addk').value,tm=view==='agenda'?$('addt').value:'';create(v,{...(k==='objectif'?{kind:k,due:''}:{kind:k}),...(tm?{time:tm,dur:30}:{})});$('add').value='';$('addt').value='';$('addb').disabled=true;toast('Ajouté. Coche-le pour gagner tes points.')};
+$('addf').onsubmit=e=>{e.preventDefault();const v=$('add').value.trim();if(!v)return;if(view!=='agenda'&&$('addk').value==='reso'){addReso(v);$('add').value='';$('addb').disabled=true;return}const k=view==='agenda'?'tache':$('addk').value,tm=view==='agenda'?$('addt').value:'';create(v,{...(k==='objectif'?{kind:k,due:''}:{kind:k}),...(tm?{time:tm,dur:30}:{})});$('add').value='';$('addt').value='';$('addb').disabled=true;toast('Ajouté. Coche-le pour gagner tes points.')};
 let goSante=false;
 document.addEventListener('click',e=>{if(e.target.closest('[data-sante]'))goSante=true},true);
 function route(){const h=location.hash.slice(1);view=VIEWS.some(v=>v.id===h)?h:'aujourdhui';render();$('main').scrollTop=0;
