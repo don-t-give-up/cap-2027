@@ -345,7 +345,7 @@ export class Hub extends DurableObject {
     if (path === '/admin' || path === '/players') {
       // Page du créateur de l'appli : protégée par la clé, jamais visible des joueurs.
       if (!env.STATS_KEY || url.searchParams.get('k') !== env.STATS_KEY) return json({ error: 'clé' }, 403);
-      if (path === '/players') return json(this.sql.exec(`SELECT u.pseudo, u.fname, u.ypts, u.streak, u.photo IS NOT NULL AS ph, d.first, d.last,
+      if (path === '/players') return json(this.sql.exec(`SELECT u.pseudo, u.fname, u.ypts, u.streak, u.yupd, u.upd, u.photo IS NOT NULL AS ph, d.first, d.last,
         (SELECT COUNT(*) FROM lmem m WHERE m.id=u.id) AS lg FROM users u LEFT JOIN devices d ON d.id=u.id
         WHERE u.pseudo IS NOT NULL OR u.fname IS NOT NULL ORDER BY COALESCE(d.first, u.upd) DESC LIMIT 2000`).toArray());
       return new Response(ADMIN, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex', 'referrer-policy': 'no-referrer' } });
