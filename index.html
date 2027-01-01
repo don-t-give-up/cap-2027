@@ -1088,7 +1088,7 @@ function nextCele(){
  const o=queue.shift();if(!o){showing=false;$('cele').classList.remove('on');return}
  showing=true;const M=$('c-m'),cc=M.parentNode;M.className='medal';cc.classList.remove('leg','opening');M.style.boxShadow=o.b?'none':'';
  const show=()=>{M.style.background=o.b?'transparent':o.c;M.innerHTML=o.b?badgeArt(o.b,1,120):o.e?`<span class="cemo">${o.e}</span>`:gl(o.g,52);if(o.b||o.e)M.classList.add('pop');
-  $('c-k').textContent=o.k;$('c-t').textContent=o.t;$('c-p').textContent=o.p;$('c-b').hidden=false;if(o.r>=2)cc.classList.add('leg');confetti(o.r>=2?90:46)};
+  $('c-k').textContent=o.k;$('c-t').textContent=o.t;$('c-p').textContent=o.p;$('c-b').hidden=false;$('c-b').textContent=o.btn||'Continuer';if(o.r>=2)cc.classList.add('leg');confetti(o.r>=2?90:46)};
  $('cele').classList.add('on');
  if(o.chest&&!matchMedia('(prefers-reduced-motion: reduce)').matches){cc.classList.add('opening');M.style.background='linear-gradient(135deg,#fbbf24,#f97316)';M.innerHTML='<span class="cemo">🎁</span>';M.classList.add('shake');$('c-k').textContent='Coffre surprise';$('c-t').textContent='Ouverture…';$('c-p').textContent='';$('c-b').hidden=true;setTimeout(()=>{M.classList.remove('shake');cc.classList.remove('opening');show();setTimeout(()=>$('c-b').focus(),60)},1100);try{navigator.vibrate&&navigator.vibrate([20,60,20,60,80])}catch(e){}return}
  show();try{navigator.vibrate&&navigator.vibrate([30,40,60])}catch(e){}
@@ -2154,6 +2154,9 @@ window.claude?.hot?.snapshot?.(()=>({draft:$('add').value}));
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 
 route();maybeOnb();
+/* Message du Nouvel An : la première chose qu'on voit en ouvrant l'appli, une seule fois, du 1er au 7 janvier 2027. */
+(()=>{const d=today();if(d<'2027-01-01'||d>'2027-01-07')return;try{if(localStorage.getItem('cap2027.ny27'))return;localStorage.setItem('cap2027.ny27','1')}catch(e){return}
+ celebrate({e:'🎉',c:'linear-gradient(135deg,#f59e0b,#ec4899)',r:2,k:'Meilleurs vœux',t:'Bonne année 2027 !',p:'Toute l’équipe Cap 2027 te souhaite une année pleine de réussites. C’est le jour 1 : coche ta première résolution aujourd’hui et lance ta série. On croit en toi, ne lâche rien 💪',btn:'C’est parti pour 2027 🚀'})})();
 
 /* ---------- inside the Claude app: sync with the account ---------- */
 if(window.claude&&window.claude.use){
