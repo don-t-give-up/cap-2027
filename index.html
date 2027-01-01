@@ -705,7 +705,7 @@ h2.late{color:var(--red)}
  <h3>Des résolutions pour commencer ? <small style="font-weight:400;color:var(--ink2)">(facultatif)</small></h3>
  <div class="chips" id="o-sug"></div>
  <button class="go" id="o-go" type="button">C’est parti</button>
- <div id="o-xfer" hidden><h3>Tu avais déjà Cap 2027 dans ton navigateur ?</h3><p style="margin:0 0 8px">Tape ton code de transfert pour tout retrouver.</p><div style="display:flex;gap:8px"><input id="o-code" inputmode="numeric" placeholder="123 456" maxlength="7" style="flex:1"><button class="go" id="o-codeb" type="button" style="width:auto;margin:0;padding:0 18px">Récupérer</button></div></div>
+ <div id="o-xfer" hidden><h3>Tu avais déjà Cap 2027 ?</h3><p style="margin:0 0 8px">Tape ton code de transfert pour tout retrouver. Il se crée sur l’ancien téléphone, dans Réglages.</p><div style="display:flex;gap:8px"><input id="o-code" inputmode="numeric" placeholder="123 456" maxlength="7" style="flex:1"><button class="go" id="o-codeb" type="button" style="width:auto;margin:0;padding:0 18px">Récupérer</button></div></div>
 </div></div>
 
 <div id="toast" role="status"><span id="toast-t"></span><button id="toast-b" type="button">Annuler</button></div>
@@ -1664,7 +1664,7 @@ function reglagesHTML(S){
   <span>Le soir, seulement s’il reste des choses à faire</span><input type="time" id="n-st" value="${esc(prof.notif.st)}" aria-label="Heure du rappel du soir"><button class="sw" type="button" data-nsw="s" aria-pressed="${!!prof.notif.s}" aria-label="Rappel du soir"></button>
  </div>
  ${sportAppsHTML()}
- ${NATIVE?xferInHTML():''}
+ ${IN_CLAUDE||!API?'':xferInHTML()}
  ${IN_CLAUDE?'':`<h2>Inviter famille et amis</h2><div class="panel inv"><img src="qr-code.png" alt="QR code pour installer Cap 2027" width="140" height="140"><div><p><b>Plus on est nombreux, plus le classement est fun.</b> Fais scanner ce QR code à ta famille, tes amis, tes collègues. Chacun a sa propre appli, avec ses tâches et ses points.</p><button class="sharebtn" id="invb" type="button">Envoyer le lien</button><p>don-t-give-up.github.io/cap-2027</p></div></div>`}
  <h2>Mon profil</h2><div class="panel form"><label for="p-name">Prénom</label><div><input id="p-name" value="${esc(prof.name)}" maxlength="30" autocomplete="given-name" style="width:100%">${IN_CLAUDE||!API?'':`<p style="margin:6px 0 0;font-size:13px;color:var(--ink2)">${prof.nameShare?'Visible seulement par toi et par le créateur de l’appli, jamais par les autres joueurs.':'Reste sur ton téléphone.'} <button type="button" id="p-nsh" style="background:none;color:var(--blue);font-weight:650;font-size:13px;padding:0">${prof.nameShare?'Ne plus le partager':'Le partager avec le créateur'}</button></p>`}</div><label for="p-steps">Objectif de pas</label><select id="p-steps">${[4000,6000,8000,10000,12000,15000].map(v=>`<option value="${v}"${(+prof.stepGoal||8000)===v?' selected':''}>${fmtN(v)} pas</option>`).join('')}</select><label for="p-sleep">Objectif sommeil</label><select id="p-sleep">${[6,6.5,7,7.5,8,8.5,9,9.5,10].map(v=>`<option value="${v}"${+prof.sleepGoal===v?' selected':''}>${String(v).replace('.',',')} h</option>`).join('')}</select><label>Objectif du jour</label><div class="seg" id="p-goal">${GOALS.map(g=>`<button type="button" data-g="${g[0]}" aria-pressed="${prof.goal===g[0]}">${g[1]}</button>`).join('')}</div></div>
  <h2>Rappels et sauvegarde</h2>
@@ -1726,14 +1726,17 @@ function sportAppsHTML(){
   body=(healthStatus()||'')+`<div class="hstat"><b>Télécharge l’appli Cap 2027</b><span>Gratuite. Elle lit les données de ton téléphone et de ta montre (Samsung Health, Mi Fitness, Garmin, Fitbit…), et t’envoie tes rappels.</span></div>
   <p class="hl2">1. Garde tes points et ta série</p>
   <p class="note" style="margin:0">Avant d’installer, crée ton code de transfert. Tu le taperas dans l’appli pour tout retrouver (tâches, points, série, pseudo).</p>
-  ${xferCode?`<div class="xcode">${xferCode.replace(/(\d{3})(\d{3})/,'$1 $2')}</div><p class="note" style="margin:0">Valable 24 heures. Note-le.</p>`:`<button class="ghost hbtn" type="button" id="xmake">Créer mon code de transfert</button>`}
+  ${xferMakeHTML()}
   <p class="hl2">2. Installe l’appli</p>
   <ol class="hsteps"><li>Touche le bouton ci-dessous : le fichier <b>cap2027.apk</b> se télécharge.</li><li>Ouvre-le (dans la notification ou dans <i>Téléchargements</i>). Si le téléphone le demande, touche <b>Paramètres</b> et autorise <b>Installer des applis inconnues</b> pour ton navigateur, puis reviens et touche <b>Installer</b>.</li><li>Si Google Play Protect affiche un message, touche <b>Plus de détails</b> puis <b>Installer quand même</b> : l’appli ne vient pas du Play Store, c’est normal.</li><li>Ouvre Cap 2027, tape ton code de transfert, puis relie ton téléphone dans les Réglages.</li></ol>
   <a class="go hbtn" href="${APK_URL}" id="apkdl">Télécharger l’appli</a>`;
  }else body=`<p class="note" style="margin:0">Ouvre Cap 2027 sur ton téléphone pour relier ta montre et tes applis santé.</p>`;
  return head+`<div class="panel hp">${body}${strava}</div>`;
 }
-function xferInHTML(){return `<h2>Récupérer mes données du navigateur</h2><div class="panel"><p class="note" style="margin:0 0 10px">Tu utilisais Cap 2027 dans Chrome avant ? Ouvre-le dans Chrome, va dans Réglages et touche « Créer mon code de transfert ». Tape ici les 6 chiffres : tes tâches, tes points, ta série et ton pseudo arrivent dans l’appli.</p><div style="display:flex;gap:8px"><input id="x-code" inputmode="numeric" placeholder="123 456" maxlength="7" style="flex:1"><button class="go" id="x-use" type="button" style="width:auto;margin:0;padding:0 18px">Récupérer</button></div><p class="note">Attention : ça remplace ce qu’il y a déjà dans l’appli.</p></div>`}
+function xferMakeHTML(){return xferCode?`<div class="xcode">${xferCode.replace(/(\d{3})(\d{3})/,'$1 $2')}</div><p class="note" style="margin:0">Valable 24 heures, une seule fois. Note-le.</p>`:`<button class="ghost hbtn" type="button" data-xmake>Créer mon code de transfert</button>`}
+function xferInHTML(){return `<h2 id="transfert">📲 Changer de téléphone</h2><div class="panel"><p class="note" style="margin:0 0 10px">Garde tout : tâches, résolutions, points, série, pseudo, lettre et carnet du soir.</p>
+ <p class="hl2">1. Sur l’ancien téléphone</p>${xferMakeHTML()}
+ <p class="hl2">2. Sur le nouveau</p><p class="note" style="margin:0 0 10px">Installe Cap 2027 et tape ici les 6 chiffres.</p><div style="display:flex;gap:8px"><input id="x-code" inputmode="numeric" aria-label="Code de transfert" placeholder="123 456" maxlength="7" style="flex:1;min-width:0"><button class="go" id="x-use" type="button" style="width:auto;margin:0;padding:0 18px">Récupérer</button></div><p class="note">Attention : ça remplace ce qu’il y a déjà sur ce téléphone.</p></div>`}
 function nativeHealth(){if(!NATIVE)return;try{NATIVE.hcStatus()}catch(e){}}
 let hcSyncAt=0;
 window.capNative=m=>{
@@ -1890,8 +1893,8 @@ function render(){migrateHabits();
  $('hcgo')&&($('hcgo').onclick=()=>NATIVE.hcConnect());
  $('hcset')&&($('hcset').onclick=()=>NATIVE.hcSettings());
  $('natnotif')&&($('natnotif').onclick=()=>NATIVE.askNotif());
- $('xmake')&&($('xmake').onclick=makeXfer);
- $('x-use')&&($('x-use').onclick=()=>{if(tasks.size&&!confirm('Remplacer ce qu’il y a dans l’appli par tes données du navigateur ?'))return;useXfer($('x-code').value)});
+ document.querySelectorAll('[data-xmake]').forEach(b=>b.onclick=makeXfer);
+ $('x-use')&&($('x-use').onclick=()=>{if((tasks.size||(prof.resos||[]).length||prof.letter)&&!confirm('Remplacer ce qu’il y a sur ce téléphone par les données du code ?'))return;useXfer($('x-code').value)});
  $('j-all')&&($('j-all').onclick=()=>{jAll=true;render()});
  $('j-in')&&(()=>{const ta=$('j-in');let t;const sv=()=>{const d=today();prof.journal={...(prof.journal||{}),[d]:ta.value.slice(0,280)};if(!ta.value.trim())delete prof.journal[d];saveProf()};ta.oninput=()=>{clearTimeout(t);t=setTimeout(sv,600)};ta.onblur=()=>{clearTimeout(t);const B=stats();sv();const A=stats();if(A.xp!==B.xp){if(!B.todayOk&&A.todayOk)celebrate({k:'Objectif du jour atteint',t:A.streak>1?A.streak+' jours de série !':'Série lancée !',p:'Ton journal t’a fait passer la barre.',g:'flame',c:'linear-gradient(160deg,#ffb340,#ff5e00)'});render()}}})();
  $('p-steps')&&($('p-steps').onchange=e=>{prof.stepGoal=+e.target.value;saveProf();render()});
@@ -1972,7 +1975,7 @@ $('o-go').onclick=async()=>{
  $('onb').classList.remove('on');render();stravaPull();healthPull(true);
  if(!IN_CLAUDE&&API){prof.nameShare=true;saveProf();sendName();if(prof.pseudo){lastScore='';syncScore(stats());loadBoard(true);toast('Bienvenue dans le classement, '+prof.pseudo+' !');if(lsGet('cap2027.pendingLeague'))setTimeout(()=>joinLeague(lsGet('cap2027.pendingLeague')),900)}else ensurePseudo()}
 };
-function maybeOnb(){if(!prof.onb&&!tasks.size&&!IN_CLAUDE_WAIT){renderOnb();if(!IN_CLAUDE&&API){$('o-psw').hidden=false;$('o-namen').hidden=false;$('o-bot').hidden=false;if(HUMAN)$('o-bot').dataset.st='ok';else proveHuman()}$('onb').classList.add('on');if(NATIVE){$('o-xfer').hidden=false;$('o-codeb').onclick=()=>useXfer($('o-code').value)}}}
+function maybeOnb(){if(!prof.onb&&!tasks.size&&!IN_CLAUDE_WAIT){renderOnb();if(!IN_CLAUDE&&API){$('o-psw').hidden=false;$('o-namen').hidden=false;$('o-bot').hidden=false;if(HUMAN)$('o-bot').dataset.st='ok';else proveHuman()}$('onb').classList.add('on');if(API&&!IN_CLAUDE){$('o-xfer').hidden=false;$('o-codeb').onclick=()=>useXfer($('o-code').value)}}}
 
 /* ---------- events ---------- */
 $('pf').onclick=e=>{if(e.target.id==='pf'||e.target.id==='pf-x')$('pf').classList.remove('on')};
