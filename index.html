@@ -634,6 +634,7 @@ h2.late{color:var(--red)}
 .cbp{color:var(--ink2);font-size:13.5px;margin:8px 0 0}.cbk .ltb .go{background:linear-gradient(135deg,#1e40af,#7c3aed)}
 .cbhs{display:grid;gap:10px;margin-top:10px}.cbh{background:var(--card);border-radius:16px;padding:12px 14px}.cbh p{margin:6px 0 0;font-size:15.5px}.cbh p span{display:block;font-size:13px;color:var(--ink2);font-weight:650}
 .ltd{margin:14px 0 4px;font-size:12.5px;font-weight:700;letter-spacing:.3px;color:#a08656;text-transform:uppercase}.ltd:first-child{margin-top:0}.ltq3{display:block;font-size:13px;font-weight:650;color:#8a6d3b}
+.ltdt{border:0;margin:16px 0 0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:8px}.ltdt legend{font-weight:700;font-size:16px;margin-bottom:6px;padding:0}.ltdt label{position:relative}.ltdt input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0}.ltdt span{display:grid;place-items:center;min-height:48px;padding:6px;border-radius:14px;background:var(--card);font-weight:650;font-size:15px;text-align:center}.ltdt input:checked+span{background:#6366f1;color:#fff}.ltdt input:focus-visible+span{outline:3px solid #60a5fa;outline-offset:2px}
 </style>
 </head>
 <body>
@@ -2187,6 +2188,7 @@ window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.ho
 
 /* 📓 Carnet du soir : chaque soir, 3 lignes de bilan (pas un journal intime). Le lendemain matin, on se rappelle ce qu'on voulait faire autrement.
    Il reste dans le profil, sur le téléphone : personne d'autre ne le lit. */
+const PRIV='C’est rien que pour toi : le créateur de Cap 2027 ne lit pas ce que tu écris. Ça reste sur ton téléphone, et ça passe par notre serveur seulement si tu demandes un code de transfert.';
 const CQ=[['✅','Ce que j’ai fait aujourd’hui','Ex. : fini mon dossier, 30 min de sport, appelé ma mère…'],['🪫','Ce qui m’a vidé','Ex. : trop de téléphone, une dispute, je me suis couché tard…'],['🔁','Ce que je ferai autrement demain','Ex. : poser le téléphone à 22 h, commencer par le plus dur…']];
 const cbEntry=d=>(prof.carnet||{})[d];
 let cbOpen=false;
@@ -2198,7 +2200,7 @@ function cbCard(){
  const v=e||['','',''];
  return out+`<div class="cbk"><span class="lte">📓</span><div><b>Carnet du soir</b><small>3 lignes pour faire le bilan de ta journée. Pas un journal intime : un vrai bilan, pour progresser un peu chaque jour.</small>
  ${CQ.map(([ic,q,ph],i)=>`<label class="cbl" for="cb${i}">${ic} ${q}</label><textarea id="cb${i}" rows="2" maxlength="500" placeholder="${esc(ph)}">${esc(v[i]||'')}</textarea>`).join('')}
- <p class="cbp">🔐 C’est rien que pour toi. Personne ne le lit, même pas le créateur de Cap 2027 : il reste sur ton téléphone.</p><p class="lterr" id="cberr" hidden>Écris au moins une ligne.</p>
+ <p class="cbp">🔐 ${PRIV}</p><p class="lterr" id="cberr" hidden>Écris au moins une ligne.</p>
  <div class="ltb"><button type="button" class="go" data-cbs>Enregistrer mon bilan</button>${cbOpen?'<button type="button" class="ltl" data-cbx>Annuler</button>':''}</div></div></div>`;
 }
 function cbSave(){const a=CQ.map((_,i)=>(($('cb'+i)||{}).value||'').trim().slice(0,500));if(!a.some(Boolean)){$('cberr').hidden=false;return}
@@ -2207,39 +2209,43 @@ function cbSave(){const a=CQ.map((_,i)=>(($('cb'+i)||{}).value||'').trim().slice
  cbOpen=false;saveProf();render();toast(first?(a[2]?'Bilan enregistré. Demain matin, je te rappelle ce que tu veux faire autrement.':'Bilan enregistré. Bravo, tu progresses.'):'Bilan modifié.')}
 function cbHist(){const ks=Object.keys(prof.carnet||{}).sort().reverse();
  return `<button type="button" class="colh" data-cbh aria-expanded="${!!prof.cbHistOpen}"><b>📓 Mon carnet du soir</b> <small>${ks.length} bilan${ks.length>1?'s':''}</small><span class="colp"></span><span class="colc">${prof.cbHistOpen?'Replier ▴':'Voir ▾'}</span></button>
- ${prof.cbHistOpen?(ks.length?`<p class="cbp">🔐 Rien que pour toi : personne d’autre ne le lit.</p><div class="cbhs">${ks.slice(0,60).map(k=>{const a=prof.carnet[k];return `<div class="cbh"><b>${fmtLong(k)}</b>${CQ.map(([ic,q],i)=>a[i]?`<p><span>${ic} ${q}</span>${esc(a[i])}</p>`:'').join('')}</div>`}).join('')}</div>`:'<p class="cbp">Ton premier bilan s’écrit ce soir, à partir de 17 h, sur l’écran Aujourd’hui.</p>'):''}`}
+ ${prof.cbHistOpen?(ks.length?`<p class="cbp">🔐 ${PRIV}</p><div class="cbhs">${ks.slice(0,60).map(k=>{const a=prof.carnet[k];return `<div class="cbh"><b>${fmtLong(k)}</b>${CQ.map(([ic,q],i)=>a[i]?`<p><span>${ic} ${q}</span>${esc(a[i])}</p>`:'').join('')}</div>`}).join('')}</div>`:'<p class="cbp">Ton premier bilan s’écrit ce soir, à partir de 17 h, sur l’écran Aujourd’hui.</p>'):''}`}
 /* ✉️ Lettre à moi dans un an : on écrit où on espère être, elle est scellée un an, puis elle s'ouvre et on compare.
    Elle reste dans le profil, sur le téléphone : personne d'autre ne la lit. */
 const fmtY=d=>{const x=parse(d),n=x.getDate();return (n===1?'1er':n)+' '+x.toLocaleDateString('fr-FR',{month:'long'})+' '+x.getFullYear()};
-const ltOpenDay=d=>{const y=(+d.slice(0,4)+1)+d.slice(4);return isNaN(new Date(y+'T12:00:00'))?(+d.slice(0,4)+1)+'-03-01':y};
+// La lettre s'ouvre toujours au passage à l'année suivante : le 31 décembre ou le 1er janvier, quel que soit le jour où on écrit.
+const ltDays=d=>{const y=+d.slice(0,4)+(d.slice(5)==='12-31'?1:0);return [y+'-12-31',(y+1)+'-01-01']};
+const ltOpenDay=d=>ltDays(d)[1];
+if(prof.letter&&!/-(12-31|01-01)$/.test(prof.letter.open||'')){prof.letter.open=ltOpenDay(prof.letter.at);cache()}
 const ltQ=[['🎯','Dans un an, où veux-tu en être ?','Ex. : courir 10 km sans m’arrêter, avoir lancé mon projet, dormir mieux…'],['💪','Qu’est-ce que tu veux avoir changé ?','Ex. : arrêter de remettre à demain, boire plus d’eau, avoir confiance en moi…'],['💌','Un mot pour toi, dans un an','Ex. : Si tu lis ça, sois fier du chemin, même si tout n’est pas parfait…']];
 const ltArrived=()=>prof.letter&&today()>=prof.letter.open;
 const ltLeft=()=>Math.max(0,Math.round((new Date(prof.letter.open+'T12:00:00')-new Date(today()+'T12:00:00'))/864e5));
 function ltCard(where){
  const L=prof.letter,d=today();
  if(!L){if(where==='top'&&(d>'2027-01-31'||prof.ltLater===d))return '';
-  return `<div class="ltk"><span class="lte">✉️</span><div><b>Écris une lettre à toi, dans un an</b><small>Dis-toi où tu espères être. Elle sera scellée jusqu’au ${fmtY(ltOpenDay(d))} : ce jour-là, elle s’ouvre et tu verras où tu en es vraiment.</small><div class="ltb"><button type="button" class="go" data-ltw>Écrire ma lettre</button>${where==='top'?'<button type="button" class="ltl" data-ltlater>Plus tard</button>':''}</div></div></div>`}
+  return `<div class="ltk"><span class="lte">✉️</span><div><b>Écris une lettre à toi, dans un an</b><small>Dis-toi où tu espères être. Elle sera scellée jusqu’au passage à ${ltOpenDay(d).slice(0,4)} : ce jour-là, elle s’ouvre et tu verras où tu en es vraiment.</small><div class="ltb"><button type="button" class="go" data-ltw>Écrire ma lettre</button>${where==='top'?'<button type="button" class="ltl" data-ltlater>Plus tard</button>':''}</div></div></div>`}
  if(ltArrived())return (where==='top'&&L.read)?'':`<div class="ltk arr"><span class="lte">📬</span><div><b>${L.read?'Ta lettre à toi-même':'Ta lettre est arrivée !'}</b><small>Tu l’as écrite le ${fmtY(L.at)}. ${L.read?'Relis-la quand tu veux.':'Ouvre-la et regarde le chemin parcouru.'}</small><div class="ltb"><button type="button" class="go" data-ltr>${L.read?'Relire':'Ouvrir ma lettre'}</button></div></div></div>`;
  if(where==='top')return '';
  const n=ltLeft();return `<div class="ltk sealed"><span class="lte">🔒</span><div><b>Ta lettre est scellée</b><small>Écrite le ${fmtY(L.at)}. Elle s’ouvrira le ${fmtY(L.open)} : encore ${n} jour${n>1?'s':''}. Continue, ton toi de l’an prochain compte sur toi.</small><div class="ltb"><button type="button" class="go" data-lta>✍️ Ajouter un mot</button></div></div></div>`;
 }
 function ltShow(html){$('ltc').innerHTML=html;$('lt').classList.add('on');$('lt').scrollTop=0}
-function ltWrite(){const o=ltOpenDay(today());
+function ltWrite(){const D=ltDays(today());
  ltShow(`<button type="button" class="ltx" data-ltx aria-label="Fermer">✕</button><h2>✉️ Lettre à moi dans un an</h2>
- <ol class="lth"><li><b>Tu écris</b> où tu espères être dans un an.</li><li><b>On la scelle</b> : impossible de la relire avant le ${fmtY(o)}.</li><li><b>Le jour venu</b>, elle s’ouvre : tu compares ce que tu espérais et où tu en es vraiment.</li></ol>
+ <ol class="lth"><li><b>Tu écris</b> où tu espères être dans un an.</li><li><b>On la scelle</b> : impossible de la relire avant le jour choisi.</li><li><b>Le jour venu</b>, elle s’ouvre : tu compares ce que tu espérais et où tu en es vraiment.</li></ol>
  ${ltQ.map(([e,q,ph],i)=>`<label class="ltq" for="lt${i}">${e} ${q}</label><textarea id="lt${i}" rows="3" maxlength="1500" placeholder="${esc(ph)}"></textarea>`).join('')}
- <p class="ltp">🔐 Elle reste sur ton téléphone. Personne d’autre ne peut la lire, pas même nous.</p><p class="lterr" id="lterr" hidden>Écris au moins une réponse.</p>
+ <fieldset class="ltdt"><legend>📅 Quand veux-tu l’ouvrir ?</legend>${D.map((x,i)=>`<label><input type="radio" name="ltdt" value="${x}"${i?' checked':''}><span>${fmtY(x)}</span></label>`).join('')}</fieldset>
+ <p class="ltp">🔐 ${PRIV}</p><p class="lterr" id="lterr" hidden>Écris au moins une réponse.</p>
  <button type="button" class="go ltgo" data-lts>Sceller ma lettre ✉️</button>`);setTimeout(()=>{const t=$('lt0');t&&t.focus()},80)}
 function ltAdd(){const L=prof.letter;if(!L||ltArrived())return;
  ltShow(`<button type="button" class="ltx" data-ltx aria-label="Fermer">✕</button><h2>✍️ Ajouter un mot à ta lettre</h2>
  <p class="ltp">Ta lettre reste scellée : tu ne peux ni la relire ni changer ce que tu as déjà écrit. Mais tu peux lui ajouter un mot, autant de fois que tu veux. Il s’ouvrira avec elle le ${fmtY(L.open)}.</p>
  <label class="ltq" for="ltadd">💬 Ce que tu veux ajouter aujourd’hui</label><textarea id="ltadd" rows="4" maxlength="1500" placeholder="Ce que tu veux te dire aujourd’hui : ce qui a changé, ce que tu as appris, un conseil pour toi…"></textarea>
- <p class="ltp">🔐 Rien que pour toi : il reste sur ton téléphone.</p><p class="lterr" id="lterr" hidden>Écris quelque chose.</p>
+ <p class="ltp">🔐 ${PRIV}</p><p class="lterr" id="lterr" hidden>Écris quelque chose.</p>
  <button type="button" class="go ltgo" data-ltas>Glisser dans l’enveloppe ✉️</button>`);setTimeout(()=>{const t=$('ltadd');t&&t.focus()},80)}
 function ltAddSave(){const t=(($('ltadd')||{}).value||'').trim().slice(0,1500);if(!t){$('lterr').hidden=false;return}
  const L=prof.letter;L.add=[...(L.add||[]),{at:today(),t}].slice(-100);saveProf();$('lt').classList.remove('on');render();toast('C’est glissé dans l’enveloppe. Tu le reliras le '+fmtY(L.open)+'.')}
 function ltSeal(){const a=ltQ.map((_,i)=>(($('lt'+i)||{}).value||'').trim().slice(0,1500));if(!a.some(Boolean)){$('lterr').hidden=false;return}
- const S=stats(),d=today();prof.letter={at:d,open:ltOpenDay(d),a,pts:S.xp,resos:(prof.resos||[]).map(r=>(r.e||'🎯')+' '+r.t).slice(0,12),read:false};saveProf();$('lt').classList.remove('on');render();
+ const S=stats(),d=today(),pk=(document.querySelector('input[name=ltdt]:checked')||{}).value;prof.letter={at:d,open:ltDays(d).includes(pk)?pk:ltOpenDay(d),a,pts:S.xp,resos:(prof.resos||[]).map(r=>(r.e||'🎯')+' '+r.t).slice(0,12),read:false};saveProf();$('lt').classList.remove('on');render();
  celebrate({e:'✉️',c:'linear-gradient(135deg,#6366f1,#ec4899)',r:1,k:'Lettre scellée',t:'Rendez-vous le '+fmtY(prof.letter.open),p:'Ta lettre est bien gardée. Ce jour-là, elle s’ouvrira et tu verras tout le chemin parcouru. À toi de jouer !',btn:'Promis 💪'})}
 function ltRead(){const L=prof.letter;if(!L||!ltArrived())return;const S=stats(),held=(prof.resos||[]).reduce((n,r)=>n+resoSt(r).held,0);
  ltShow(`<button type="button" class="ltx" data-ltx aria-label="Fermer">✕</button><h2>📬 Ta lettre du ${fmtY(L.at)}</h2>
