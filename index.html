@@ -828,7 +828,7 @@ function resoAfter(r,b){const st=resoSt(r);
  else if(st.held>b.held&&RMILE[st.held])celebrate({k:r.e+' '+r.t,t:RMILE[st.held],p:st.held+' jour'+(st.held>1?'s':'')+' tenus en '+RYEAR+'. Prochaine étape : '+st.next+' jours.',e:r.e,c:'linear-gradient(135deg,#34d399,#0ea5e9)'});
  else if(st.held>b.held)toast(b.lvl?'Réparée ! +5 points. On ne lâche rien !':'Bravo, +5 points ! Continue comme ça 💪')}
 function resoAct(id,act,day){const r=prof.resos.find(x=>x.id===id);if(!r)return;const b=resoSt(r);r.log={...(r.log||{})};r.rel={...(r.rel||{})};day=day||today();
- if(act==='chk'){if(r.log[day]){delete r.log[day];if(r.lp)delete r.lp[day]}else r.log[day]=1}
+ if(act==='chk'){if(r.log[day]){delete r.log[day];if(r.lp)delete r.lp[day]}else r.log[day]=day===today()?Date.now():1}
  else if(act==='plus')r.log[day]=Math.min(30,(+r.log[day]||0)+1);
  else if(act==='minus'){r.log[day]=Math.max(0,(+r.log[day]||0)-1);if(!r.log[day])delete r.log[day]}
  else if(act==='rel'){if(r.rel[day])delete r.rel[day];else{r.rel[day]=1;toast('Pas grave. Ce qui compte, c’est de repartir dès maintenant.')}}
@@ -1016,6 +1016,7 @@ const xpOf=t=>(KINDS[t.kind]?.xp||10)+(t.prio==2?5:0);
 const lvlFloor=n=>25*(n-1)*(n+2);
 const levelOf=xp=>{let n=1;while(xp>=lvlFloor(n+1))n++;return n};
 const lvlName=n=>LEVELS[Math.min(n,LEVELS.length)-1];
+const resoSport=r=>r.hk?r.hk==='sport':/\b(courir|footing|running|jogging|sport|pompes?|abdos?|muscu\w*|gym|v[ée]lo|nager|natation|marcher|yoga|squats?|gainage|boxe|danser?|rando\w*)\b/i.test(r.t||'');
 function dayStat(d){
  let p=0,f=0;
  for(const t of tasks.values()){
@@ -1024,10 +1025,15 @@ function dayStat(d){
    else if(!t.due&&t.done&&t.doneAt===d){p++;f++}
   }else if(occurs(t,d)){p++;if(t.log&&t.log[d])f++}
  }
+ for(const r of prof.resos||[]){const s0=rStart(r);if(d<s0)continue;
+  if(rHeld(r,d)){p++;f++}
+  else if(r.k==='sem'){ // x fois par semaine : ce qui manque ne compte qu'une fois la semaine finie (le dimanche)
+   if(dow(d)===0&&d<today()){let h=0,av=0;for(let i=0;i<7;i++){const x=addDays(d,-i);if(x>=s0){av++;if(rHeld(r,x))h++}}p+=Math.max(0,Math.min(r.n||1,av)-h)}}
+  else if(r.k!=='arret'||d<today())p++}
  return{p,f};
 }
 function stats(){
- const by=new Map(),ev=[],S={xp:0,count:0,sport:0,early:0,objectifs:0,ontime:0,created:tasks.size,maxDay:0,by,ev};
+ const by=new Map(),ev=[],S={xp:0,count:0,sport:0,early:0,objectifs:0,ontime:0,created:tasks.size+(prof.resos||[]).length,maxDay:0,by,ev};
  const hit=(t,d,ts)=>{let x=xpOf(t);const real=typeof ts==='number'&&ts>1e12;const on=real&&onTime(t,d,ts);if(on){x+=5;S.ontime++}
   S.xp+=x;S.count++;by.set(d,(by.get(d)||0)+x);if(t.kind==='sport')S.sport++;if(t.kind==='objectif')S.objectifs++;const early=real&&new Date(ts).getHours()<9;if(early)S.early++;
   ev.push({d,k:t.kind,early,on})};
@@ -1038,7 +1044,7 @@ function stats(){
  S.stepDays=0;const sg=+prof.stepGoal||8000;for(const[d,n]of Object.entries((prof.health&&prof.health.days)||{})){if((+n.steps||0)>=sg){by.set(d,(by.get(d)||0)+10);S.xp+=10;S.stepDays++}}
  S.cntDays=0;for(const[d,m]of Object.entries(prof.counts||{})){let x=0;for(const c of prof.counters||[])if((+m[c.id]||0)>=c.g&&x<15)x+=5;if(x){by.set(d,(by.get(d)||0)+x);S.xp+=x;S.cntDays++}}
  S.jdays=0;for(const[d,t]of Object.entries(prof.journal||{})){if(String(t||'').trim().length>=10){by.set(d,(by.get(d)||0)+5);S.xp+=5;S.jdays++}}
- S.rdays=0;S.rby=new Map();for(const r of prof.resos||[])for(let x=rStart(r),i=0;x<=today()&&i<800;x=addDays(x,1),i++)if(rHeld(r,x)){const v=(r.lp&&+r.lp[x])||RESO_PTS;by.set(x,(by.get(x)||0)+v);S.rby.set(x,(S.rby.get(x)||0)+v);S.xp+=v;S.rdays++;S.count++;if(r.hk==='sport')S.sport++}
+ S.rdays=0;S.rby=new Map();for(const r of prof.resos||[])for(let x=rStart(r),i=0;x<=today()&&i<800;x=addDays(x,1),i++)if(rHeld(r,x)){const v=(r.lp&&+r.lp[x])||RESO_PTS;by.set(x,(by.get(x)||0)+v);S.rby.set(x,(S.rby.get(x)||0)+v);S.xp+=v;S.rdays++;S.count++;const sp=resoSport(r),ts=(r.log||{})[x],early=r.k!=='qte'&&typeof ts==='number'&&ts>1e12&&new Date(ts).getHours()<9;if(sp)S.sport++;if(early)S.early++;if(r.k!=='arret')ev.push({d:x,k:sp?'sport':'amelio',early,on:false})}
  S.checks=0;for(const[d,c]of Object.entries(prof.checkins||{})){if(!c||!c.mood)continue;const x=10+(+c.sleep>=prof.sleepGoal?5:0);S.xp+=x;S.checks++;by.set(d,(by.get(d)||0)+x)}
  for(const v of by.values())S.maxDay=Math.max(S.maxDay,v);
  const goal=prof.goal||40,ok=d=>(by.get(d)||0)>=goal;
@@ -1244,17 +1250,19 @@ function agendaHTML(){
   +(items.length?'':`<div class="agempty"><b>Ta journée est libre.</b><p>Touche une heure ci-dessous pour y placer quelque chose : sport, rendez-vous, devoirs…</p></div>`)
   +`<div class="tl">${hours}<div class="evs">${evs}</div>${line}</div>`;
 }
+// Ce qui reste à faire aujourd'hui : tâches prévues et résolutions du jour (celles « x fois par semaine » ne pressent pas).
+const openToday=()=>{const d=today();return [...todayItems().filter(t=>!doneOn(t,d)),...resoList().filter(r=>r.k!=='sem'&&!rHeld(r,d)).map(r=>({title:r.t,repeat:'none',done:false,createdAt:0}))]};
 function bannerHTML(S){
  const d=today(),h=new Date().getHours(),per=h<12?'m':h>=18?'s':'a';
  try{if(localStorage.getItem('cap2027.hide')===d+per)return ''}catch(e){}
- const open=todayItems().filter(t=>!doneOn(t,d)),late=overdue();
+ const open=openToday(),late=overdue();
  const names=a=>a.slice(0,3).map(t=>'« '+esc(t.title)+' »').join(', ')+(a.length>3?` et ${a.length-3} autre${a.length>4?'s':''}`:'');
  let ti,tx,warn=false,when;
  if((per==='m'&&!prof.notif.m)||(per==='s'&&!prof.notif.s))return '';
  if(per==='m'){when='Ce matin';ti=(prof.name?esc(prof.name)+', reste':'Reste')+' concentré sur cette journée.';tx=`N’oublie pas de faire ce que tu dois faire${open.length?` : ${open.length} chose${open.length>1?'s':''} t’attend${open.length>1?'ent':''}`:''}${late.length?`, dont ${late.length} en retard`:''}. Ne lâche rien.`}
  else if(per==='s'){when='Ce soir';const f=[...open,...late.filter(t=>!open.includes(t))];
   if(f.length){warn=true;ti='Attention, tu as oublié certaines choses.';tx=`Il reste ${names(f)}.${!S.todayOk&&S.streak?' Ta série de '+S.streak+' jours est en jeu.':' Il est encore temps.'}`}
-  else if(tasks.size){ti='Journée bouclée.';tx='Tout ce que tu avais prévu est fait. Repose-toi, demain on recommence.'}else return '';
+  else if(tasks.size||resoList().length){ti='Journée bouclée.';tx='Tout ce que tu avais prévu est fait. Repose-toi, demain on recommence.'}else return '';
  } else {if(!open.length&&!late.length)return '';when='Cet après-midi';ti=S.todayOk?'Journée validée, continue sur ta lancée.':'Encore '+Math.max(0,S.goal-S.todayXP)+' points pour valider ta journée.';tx=open.length?'Prochaine étape : « '+esc(open.sort(sortT)[0].title)+' ».':'Rattrape ce qui est en retard.'}
  return `<div class="notif${warn?' warn':''}"><span class="logo">${gl('up',20).replace('currentColor','#fff')}</span><div class="nb"><div class="nh">Cap 2027 · ${when}</div><b>${ti}</b><p>${tx}</p></div><button class="x" id="hideb" aria-label="Masquer"><svg width="12" height="12" viewBox="0 0 12 12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M2 2l8 8M10 2l-8 8"/></svg></button></div>`;
 }
@@ -1350,7 +1358,9 @@ function statsHTML(S){
  for(let i=29;i>=0;i--){const x=addDays(d,-i),s=dayStat(x);cols.push([x,s]);max=Math.max(max,s.p);tp+=s.p;tf+=s.f}
  let wp=0,wf=0;cols.slice(-7).forEach(([,s])=>{wp+=s.p;wf+=s.f});
  const all=[...tasks.values()];
- const kinds=Object.entries(KINDS).map(([k,v])=>{let f=0;all.filter(t=>t.kind===k).forEach(t=>{f+=rec(t)?Object.keys(t.log||{}).length:t.done?1:0});return [v,f]});
+ const rn=sp=>(prof.resos||[]).filter(r=>resoSport(r)===sp).reduce((a,r)=>a+resoSt(r).held,0);
+ const kinds=Object.entries(KINDS).map(([k,v])=>{let f=0;all.filter(t=>t.kind===k).forEach(t=>{f+=rec(t)?Object.keys(t.log||{}).length:t.done?1:0});if(k==='sport')f+=rn(true);return [v,f]});
+ kinds.splice(1,0,[{n:'Résolutions',c:'var(--green)'},rn(false)]);
  const km=Math.max(1,...kinds.map(k=>k[1]));
  const habits=(prof.resos||[]).filter(r=>r.k!=='arret');
  return `<div class="kpis"><div class="kpi o"><span>Série actuelle</span><b>${S.streak} j</b><small>record : ${S.best} j</small></div>
@@ -1623,8 +1633,8 @@ function rankCard(){
 }
 function recapCard(S){
  const d=today(),wd=(dow(d)+6)%7;if(wd>1)return '';
- const lw=addDays(weekStart(d),-7);if(prof.recapSeen===lw||!tasks.size)return '';
- if(![...tasks.values()].some(t=>(t.created||'9')<weekStart(d)))return '';
+ const lw=addDays(weekStart(d),-7);if(prof.recapSeen===lw)return '';
+ if(![...tasks.values()].some(t=>(t.created||'9')<weekStart(d))&&!(prof.resos||[]).some(r=>rStart(r)<weekStart(d)))return '';
  const n=goalDays(S,lw),pts=weekPts(S,lw);
  const [t,m]=n>=5?['Tu as très bien tenu !','Continue sur cette lancée, cette semaine aussi.']:n>=3?['Belle semaine.','Cette semaine, vise un jour validé de plus.']:n>=1?['Chaque jour compte.','Cette semaine, on vise 3 jours validés. Tu peux le faire.']:['Nouvelle semaine, nouveau départ.','Coche une chose aujourd’hui pour relancer ta série.'];
  return `<div class="recap"><span class="medal" style="background:${n>=5?'#16a34a':n>=3?'#2563eb':'#f97316'}">${gl(n>=5?'star':'up',22)}</span><div><small>Ta semaine dernière</small><b>${t}</b><p>${pts} points · ${n} jour${n>1?'s':''} validé${n>1?'s':''} sur 7. ${m}</p></div><button class="x" type="button" data-recap="${lw}" aria-label="Fermer">×</button></div>`;
@@ -1676,7 +1686,7 @@ const b64toU8=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');const r=atob(s+'==='.s
 const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}},lsSet=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}};
 LEAGUE=lsGet('cap2027.league')||'';
 const apiPost=(p,b)=>fetch(API+p,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(b)});
-function leftToday(){const d=today();return todayItems().filter(t=>!doneOn(t,d)).length+overdue().length}
+function leftToday(){return openToday().length+overdue().length}
 function stateBody(){let tz='Europe/Paris';try{tz=Intl.DateTimeFormat().resolvedOptions().timeZone||tz}catch(e){}return {id:DEV,tz,notif:prof.notif,day:today(),left:leftToday()}}
 function pushRow(){
  if(IN_CLAUDE)return '';
@@ -1848,7 +1858,7 @@ function render(){migrateHabits();
  const v=VIEWS.find(x=>x.id===view)||VIEWS[0],d=today(),S=stats();
  nativeState(S);
  document.body.dataset.view=view;
- const todo=todayItems().filter(t=>!doneOn(t,d)).length+overdue().length;
+ const todo=leftToday();
  $('nav').innerHTML=VIEWS.filter(x=>!x.hide).map(x=>`<a href="#${x.id}" style="--tc:${x.c}" ${x.id===view?'aria-current="page"':''}>${x.i}<span class="l">${x.n}</span><span class="s">${x.s}</span>${x.id==='aujourdhui'&&todo?`<span class="n">${todo}</span>`:''}</a>`).join('');
  $('pills').innerHTML=`<span class="pill fl${S.todayOk?'':' off'}" title="Série de journées validées">${FLAME(20)}${S.streak} j</span><span class="pill lv" title="Points gagnés aujourd’hui (objectif ${S.goal})">${BOLT(18)}${S.todayXP}/${S.goal}</span><button class="pill hp" type="button" id="helpb" aria-label="Comment ça marche">?</button>${IN_CLAUDE?'':`<a class="pill hp" href="#reglages" aria-label="Réglages"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></a>`}`;
  const hr=new Date().getHours();
