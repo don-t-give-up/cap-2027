@@ -633,6 +633,7 @@ h2.late{color:var(--red)}
 .cbl{display:block;margin:10px 0 4px;font-weight:700;font-size:15.5px}.cbk textarea{width:100%;border:0;border-radius:14px;padding:10px 12px;font:inherit;font-size:16px;background:var(--bg);color:var(--ink);resize:vertical;box-sizing:border-box}
 .cbp{color:var(--ink2);font-size:13.5px;margin:8px 0 0}.cbk .ltb .go{background:linear-gradient(135deg,#1e40af,#7c3aed)}
 .cbhs{display:grid;gap:10px;margin-top:10px}.cbh{background:var(--card);border-radius:16px;padding:12px 14px}.cbh p{margin:6px 0 0;font-size:15.5px}.cbh p span{display:block;font-size:13px;color:var(--ink2);font-weight:650}
+.ltd{margin:14px 0 4px;font-size:12.5px;font-weight:700;letter-spacing:.3px;color:#a08656;text-transform:uppercase}.ltd:first-child{margin-top:0}.ltq3{display:block;font-size:13px;font-weight:650;color:#8a6d3b}
 </style>
 </head>
 <body>
@@ -2220,7 +2221,7 @@ function ltCard(where){
   return `<div class="ltk"><span class="lte">✉️</span><div><b>Écris une lettre à toi, dans un an</b><small>Dis-toi où tu espères être. Elle sera scellée jusqu’au ${fmtY(ltOpenDay(d))} : ce jour-là, elle s’ouvre et tu verras où tu en es vraiment.</small><div class="ltb"><button type="button" class="go" data-ltw>Écrire ma lettre</button>${where==='top'?'<button type="button" class="ltl" data-ltlater>Plus tard</button>':''}</div></div></div>`}
  if(ltArrived())return (where==='top'&&L.read)?'':`<div class="ltk arr"><span class="lte">📬</span><div><b>${L.read?'Ta lettre à toi-même':'Ta lettre est arrivée !'}</b><small>Tu l’as écrite le ${fmtY(L.at)}. ${L.read?'Relis-la quand tu veux.':'Ouvre-la et regarde le chemin parcouru.'}</small><div class="ltb"><button type="button" class="go" data-ltr>${L.read?'Relire':'Ouvrir ma lettre'}</button></div></div></div>`;
  if(where==='top')return '';
- const n=ltLeft();return `<div class="ltk sealed"><span class="lte">🔒</span><div><b>Ta lettre est scellée</b><small>Écrite le ${fmtY(L.at)}. Elle s’ouvrira le ${fmtY(L.open)} : encore ${n} jour${n>1?'s':''}. Continue, ton toi de l’an prochain compte sur toi.</small>${(L.add||[]).length?`<small>✍️ ${L.add.length} mot${L.add.length>1?'s':''} ajouté${L.add.length>1?'s':''} depuis.</small>`:''}<div class="ltb"><button type="button" class="go" data-lta>✍️ Ajouter un mot</button></div></div></div>`;
+ const n=ltLeft();return `<div class="ltk sealed"><span class="lte">🔒</span><div><b>Ta lettre est scellée</b><small>Écrite le ${fmtY(L.at)}. Elle s’ouvrira le ${fmtY(L.open)} : encore ${n} jour${n>1?'s':''}. Continue, ton toi de l’an prochain compte sur toi.</small><div class="ltb"><button type="button" class="go" data-lta>✍️ Ajouter un mot</button></div></div></div>`;
 }
 function ltShow(html){$('ltc').innerHTML=html;$('lt').classList.add('on');$('lt').scrollTop=0}
 function ltWrite(){const o=ltOpenDay(today());
@@ -2232,7 +2233,7 @@ function ltWrite(){const o=ltOpenDay(today());
 function ltAdd(){const L=prof.letter;if(!L||ltArrived())return;
  ltShow(`<button type="button" class="ltx" data-ltx aria-label="Fermer">✕</button><h2>✍️ Ajouter un mot à ta lettre</h2>
  <p class="ltp">Ta lettre reste scellée : tu ne peux ni la relire ni changer ce que tu as déjà écrit. Mais tu peux lui ajouter un mot, autant de fois que tu veux. Il s’ouvrira avec elle le ${fmtY(L.open)}.</p>
- <label class="ltq" for="ltadd">💬 Ce que tu veux ajouter aujourd’hui</label><textarea id="ltadd" rows="4" maxlength="1500" placeholder="Ex. : Aujourd’hui j’ai couru 5 km pour la première fois. N’oublie pas ce que ça fait…"></textarea>
+ <label class="ltq" for="ltadd">💬 Ce que tu veux ajouter aujourd’hui</label><textarea id="ltadd" rows="4" maxlength="1500" placeholder="Ce que tu veux te dire aujourd’hui : ce qui a changé, ce que tu as appris, un conseil pour toi…"></textarea>
  <p class="ltp">🔐 Rien que pour toi : il reste sur ton téléphone.</p><p class="lterr" id="lterr" hidden>Écris quelque chose.</p>
  <button type="button" class="go ltgo" data-ltas>Glisser dans l’enveloppe ✉️</button>`);setTimeout(()=>{const t=$('ltadd');t&&t.focus()},80)}
 function ltAddSave(){const t=(($('ltadd')||{}).value||'').trim().slice(0,1500);if(!t){$('lterr').hidden=false;return}
@@ -2242,7 +2243,7 @@ function ltSeal(){const a=ltQ.map((_,i)=>(($('lt'+i)||{}).value||'').trim().slic
  celebrate({e:'✉️',c:'linear-gradient(135deg,#6366f1,#ec4899)',r:1,k:'Lettre scellée',t:'Rendez-vous le '+fmtY(prof.letter.open),p:'Ta lettre est bien gardée. Ce jour-là, elle s’ouvrira et tu verras tout le chemin parcouru. À toi de jouer !',btn:'Promis 💪'})}
 function ltRead(){const L=prof.letter;if(!L||!ltArrived())return;const S=stats(),held=(prof.resos||[]).reduce((n,r)=>n+resoSt(r).held,0);
  ltShow(`<button type="button" class="ltx" data-ltx aria-label="Fermer">✕</button><h2>📬 Ta lettre du ${fmtY(L.at)}</h2>
- <div class="ltpaper">${ltQ.map(([e,q],i)=>L.a[i]?`<p class="ltq2">${e} ${q}</p><p class="lta">${esc(L.a[i]).replace(/\n/g,'<br>')}</p>`:'').join('')}${(L.add||[]).map(x=>`<p class="ltq2">✍️ Ajouté le ${fmtY(x.at)}</p><p class="lta">${esc(x.t).replace(/\n/g,'<br>')}</p>`).join('')}</div>
+ <div class="ltpaper"><p class="ltd">Écrit le ${fmtY(L.at)}</p>${ltQ.map(([e,q],i)=>L.a[i]?`<p class="lta"><span class="ltq3">${q} </span>${esc(L.a[i]).replace(/\n/g,'<br>')}</p>`:'').join('')}${(L.add||[]).map(x=>`<p class="ltd">Écrit le ${fmtY(x.at)}</p><p class="lta">${esc(x.t).replace(/\n/g,'<br>')}</p>`).join('')}</div>
  <h3>Ce jour-là, et aujourd’hui</h3><div class="ltcmp"><div><small>Ce jour-là</small><b>${L.pts}</b><span>point${L.pts>1?'s':''}</span></div><div><small>Aujourd’hui</small><b>${S.xp}</b><span>point${S.xp>1?'s':''}</span></div><div><small>Résolutions tenues</small><b>${held}</b><span>jour${held>1?'s':''}</span></div></div>
  ${L.resos&&L.resos.length?`<p class="ltp">Tes résolutions quand tu as écrit : ${L.resos.map(esc).join(', ')}.</p>`:''}
  <p class="ltp">Alors, où en es-tu par rapport à ce que tu espérais ? Quoi qu’il arrive, tu as avancé. Écris la prochaine pour l’année qui vient.</p>
