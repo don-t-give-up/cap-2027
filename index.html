@@ -615,6 +615,24 @@ h2.late{color:var(--red)}
 .rpriv{margin:4px 0 10px;font-size:13.5px;color:var(--ink2);font-weight:600}
 .colh{display:flex;align-items:center;gap:8px;width:100%;margin:22px 0 10px;padding:12px 14px;border-radius:16px;background:var(--card);text-align:left;font-size:20px}.colh small{color:var(--ink2);font-size:14px;font-weight:600}.colh .colp{flex:1;font-size:20px;letter-spacing:2px;overflow:hidden;white-space:nowrap}.colh .colc{font-size:14px;font-weight:700;color:var(--blue)}
 .rrow .chk .rq{font-size:11px;font-weight:800;color:#10b981}
+.ltk{display:flex;gap:12px;align-items:flex-start;margin:12px 0;padding:16px;border-radius:20px;background:linear-gradient(135deg,color-mix(in srgb,#6366f1 16%,var(--card)),color-mix(in srgb,#ec4899 12%,var(--card)));box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.ltk>div{flex:1;min-width:0;display:grid;gap:4px}.ltk b{font-size:18px}.ltk small{color:var(--ink2);font-size:14.5px;line-height:1.4}.lte{font-size:36px;line-height:1}
+.ltk.arr{background:linear-gradient(135deg,color-mix(in srgb,#f59e0b 22%,var(--card)),color-mix(in srgb,#ec4899 14%,var(--card)))}.ltk.sealed{background:var(--card)}
+.ltb{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}.ltb .go{margin:0;height:44px;padding:0 20px;border-radius:22px;background:linear-gradient(135deg,#6366f1,#ec4899);color:#fff;font-weight:700;width:auto}.ltl{height:44px;padding:0 14px;border-radius:22px;background:transparent;color:var(--ink2);font-weight:650}
+#lt{position:fixed;inset:0;z-index:85;background:rgba(10,12,20,.6);display:none;overflow:auto;padding:16px 12px}#lt.on{display:block}
+.ltc{position:relative;max-width:560px;margin:0 auto;background:var(--bg);border-radius:24px;padding:22px 18px 20px}.ltc h2{margin:0 36px 12px 0;font-size:24px}.ltc h3{margin:20px 0 10px}
+.ltx{position:absolute;top:12px;right:12px;width:40px;height:40px;border-radius:20px;background:var(--fill);font-size:18px}
+.lth{margin:0 0 16px;padding-left:22px;display:grid;gap:6px;font-size:15px;color:var(--ink2)}.lth b{color:var(--ink)}
+.ltq{display:block;margin:14px 0 6px;font-weight:700;font-size:16px}.ltc textarea{width:100%;border:0;border-radius:14px;padding:12px;font:inherit;font-size:16px;background:var(--card);color:var(--ink);resize:vertical;box-sizing:border-box}
+.ltp{color:var(--ink2);font-size:14px;margin:12px 0}.lterr{color:#dc2626;font-weight:650;margin:8px 0}.ltgo{width:100%;margin-top:8px;background:linear-gradient(135deg,#6366f1,#ec4899);color:#fff}
+.ltpaper{background:#fffdf5;color:#3b3325;border-radius:16px;padding:16px;box-shadow:inset 0 0 0 1px #eadfc4}.ltq2{margin:10px 0 4px;font-weight:700;font-size:14px;color:#8a6d3b}.lta{margin:0 0 8px;font-size:17px;line-height:1.5}
+.ltcmp{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.ltcmp>div{background:var(--card);border-radius:14px;padding:10px;text-align:center;display:grid}.ltcmp small{color:var(--ink2);font-size:12.5px}.ltcmp b{font-size:24px}.ltcmp span{font-size:12.5px;color:var(--ink2)}
+.cbk{display:flex;gap:12px;align-items:flex-start;margin:12px 0;padding:16px;border-radius:20px;background:linear-gradient(135deg,color-mix(in srgb,#1e3a8a 14%,var(--card)),color-mix(in srgb,#7c3aed 12%,var(--card)))}
+.cbk>div{flex:1;min-width:0;display:grid;gap:4px}.cbk b{font-size:18px}.cbk small{color:var(--ink2);font-size:14.5px;line-height:1.4}.cbk.done,.cbk.cby{background:var(--card)}
+.cbq{margin:2px 0;font-size:17px;font-weight:650;font-style:italic}
+.cbl{display:block;margin:10px 0 4px;font-weight:700;font-size:15.5px}.cbk textarea{width:100%;border:0;border-radius:14px;padding:10px 12px;font:inherit;font-size:16px;background:var(--bg);color:var(--ink);resize:vertical;box-sizing:border-box}
+.cbp{color:var(--ink2);font-size:13.5px;margin:8px 0 0}.cbk .ltb .go{background:linear-gradient(135deg,#1e40af,#7c3aed)}
+.cbhs{display:grid;gap:10px;margin-top:10px}.cbh{background:var(--card);border-radius:16px;padding:12px 14px}.cbh p{margin:6px 0 0;font-size:15.5px}.cbh p span{display:block;font-size:13px;color:var(--ink2);font-weight:650}
 </style>
 </head>
 <body>
@@ -661,6 +679,7 @@ h2.late{color:var(--red)}
   <div><span class="medal" style="background:#0d9488"><svg width="22" height="22" viewBox="0 0 24 24" fill="#fff"><rect x="3.5" y="9" width="17" height="11" rx="2"/><rect x="2.5" y="7" width="19" height="4" rx="1"/></svg></span><p><b>Le classement 2027.</b> Tes points de toute l’année, jamais remis à zéro. Le 1er de la semaine devient Champion de la semaine (+100 points à dépenser), 7 jours de série = couronne 👑. Relie ton téléphone dans les Réglages : tes séances, tes pas et ton sommeil arrivent tout seuls, marqués ✓ vérifié.</p></div>
   <div><span class="medal" style="background:#0d9488"><svg width="22" height="22" viewBox="0 0 24 24" fill="#fff"><rect x="3.5" y="9" width="17" height="11" rx="2"/><rect x="2.5" y="7" width="19" height="4" rx="1"/></svg></span><p><b>Les récompenses.</b> Décidez en famille de ce que valent vos points, et échangez-les dans Défis.</p></div>
  </div><button class="go" id="h-b" type="button">J’ai compris</button></div></div>
+<div id="lt" role="dialog" aria-modal="true" aria-label="Lettre à moi dans un an"><div class="ltc" id="ltc"></div></div>
 <div id="cele" role="dialog" aria-modal="true" aria-labelledby="c-t"><div class="cc"><div class="medal" id="c-m"></div><small id="c-k"></small><h2 id="c-t"></h2><p id="c-p"></p><button class="go" id="c-b" type="button">Continuer</button></div></div>
 
 <div id="story" role="dialog" aria-modal="true" aria-label="Mon bilan"></div>
@@ -1835,7 +1854,7 @@ function render(){migrateHabits();
  $('addt').hidden=view!=='agenda';
  let top='',h='';
  if(view==='aujourdhui'){
-  top=psPickCard()+nameAskCard()+invCards()+crackBanner()+resosHTML()+heroHTML(S)+extrasHTML(S);
+  top=psPickCard()+ltCard('top')+cbCard()+nameAskCard()+invCards()+crackBanner()+resosHTML()+heroHTML(S)+extrasHTML(S);
   const late=overdue().filter(match).sort(sortT),it=todayItems().filter(match);
   const dn=t=>doneOn(t,d),todo=it.filter(t=>!dn(t));
   const rl=q?[]:resoList(),rTodo=rl.filter(r=>!resoSt(r).today),rDone=rl.filter(r=>resoSt(r).today),fait=it.filter(dn).sort(sortT);
@@ -1857,7 +1876,7 @@ function render(){migrateHabits();
  } else if(view==='agenda'){top=agendaTop();h=agendaHTML()}
  else if(view==='succes')h=invCards()+boardHTML()+(PICK?'':leaguesHTML()+invAppHTML()+succesHTML(S));
  else if(view==='reglages')h=reglagesHTML(S);
- else h=statsHTML(S);
+ else h=ltCard('prog')+statsHTML(S)+cbHist();
  $('top').innerHTML=top;$('list').innerHTML=h;crackUpd();
  const kd=view==='liste'&&lf.k!=='all'?lf.k:$('addk').value||'tache';
  $('addk').innerHTML=Object.entries(KINDS).map(([k,x])=>`<option value="${k}"${k===kd?' selected':''}>${x.n.replace(' 2027','')} · une fois</option>`).join('')+`<option value="reso"${kd==='reso'?' selected':''}>🎯 Résolution · toute l’année</option>`;
@@ -1988,7 +2007,10 @@ $('list').onclick=e=>{
  if(e.target.closest('#pick-on')){PICK=new Set();render();return}
  if(e.target.closest('#pick-off')){PICK=null;render();return}
  if(e.target.closest('#pick-go')){pickOpen();return}
+ if(e.target.closest('[data-ltw]')){ltWrite();return}
+ if(e.target.closest('[data-ltr]')){ltRead();return}
  const ra=e.target.closest('[data-ract]');if(ra){resoAct(ra.dataset.rid,ra.dataset.ract,today());return}
+ if(e.target.closest('[data-cbh]')){prof.cbHistOpen=!prof.cbHistOpen;saveProf();render();return}
  if(e.target.closest('[data-album]')){prof.albumOpen=!prof.albumOpen;saveProf();render();return}
  const pf=e.target.closest('[data-pf]');if(pf&&!PICK){pfOpen(pf.dataset.pf);return}
  const pk=e.target.closest('[data-pick]');if(pk&&PICK){const p=pk.dataset.pick;PICK.has(p)?PICK.delete(p):PICK.size<10?PICK.add(p):toast('10 joueurs à la fois, c’est le maximum');render();return}
@@ -2008,6 +2030,12 @@ $('top').onclick=e=>{
  if(e.target.closest('[data-rmpush]')){pushOn();return}
  if(e.target.closest('[data-rmnat]')){try{NATIVE.askNotif()}catch(x){}return}
  if(e.target.closest('[data-rmskip]')){prof.rmSkip=1;saveProf();render();return}
+ if(e.target.closest('[data-ltw]')){ltWrite();return}
+ if(e.target.closest('[data-ltr]')){ltRead();return}
+ if(e.target.closest('[data-cbs]')){cbSave();return}
+ if(e.target.closest('[data-cbe]')){cbOpen=true;render();setTimeout(()=>{const t=$('cb0');t&&t.focus()},60);return}
+ if(e.target.closest('[data-cbx]')){cbOpen=false;render();return}
+ if(e.target.closest('[data-ltlater]')){prof.ltLater=today();saveProf();render();return}
  const ra=e.target.closest('[data-ract]');if(ra){resoAct(ra.dataset.rid,ra.dataset.ract,ra.dataset.ry?addDays(today(),-1):today());return}
  const rg=e.target.closest('[data-rsg]');if(rg){const x=RSUGG[+rg.dataset.rsg];addReso(x[1],x[0]);return}
  if(e.target.closest('#rs-add')){const v=$('rs-t').value;if(!v.trim()){$('rs-t').focus();return}addReso(v);return}
@@ -2153,6 +2181,67 @@ const start=d=>{if(d&&d.draft){$('add').value=d.draft;$('addb').disabled=false}}
 window.claude?.hot?.snapshot?.(()=>({draft:$('add').value}));
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 
+
+
+/* 📓 Carnet du soir : chaque soir, 3 lignes de bilan (pas un journal intime). Le lendemain matin, on se rappelle ce qu'on voulait faire autrement.
+   Il reste dans le profil, sur le téléphone : personne d'autre ne le lit. */
+const CQ=[['✅','Ce que j’ai fait aujourd’hui','Ex. : fini mon dossier, 30 min de sport, appelé ma mère…'],['🪫','Ce qui m’a vidé','Ex. : trop de téléphone, une dispute, je me suis couché tard…'],['🔁','Ce que je ferai autrement demain','Ex. : poser le téléphone à 22 h, commencer par le plus dur…']];
+const cbEntry=d=>(prof.carnet||{})[d];
+let cbOpen=false;
+function cbCard(){
+ const d=today(),h=new Date().getHours(),e=cbEntry(d),y=cbEntry(addDays(d,-1));let out='';
+ if(y&&y[2]&&h<17&&!e)out+=`<div class="cbk cby"><span class="lte">🔁</span><div><b>Hier soir, tu t’es dit :</b><p class="cbq">« ${esc(y[2])} »</p><small>C’est le moment de le faire. Tu peux le faire.</small></div></div>`;
+ if(e&&!cbOpen)return out+`<div class="cbk done"><span class="lte">📓</span><div><b>Carnet du soir rempli ✅</b><small>Bravo, ton bilan du jour est fait. Demain matin, tu retrouveras ce que tu veux faire autrement.</small><div class="ltb"><button type="button" class="ltl" data-cbe>Modifier</button></div></div></div>`;
+ if(!e&&h<17&&!cbOpen)return out;
+ const v=e||['','',''];
+ return out+`<div class="cbk"><span class="lte">📓</span><div><b>Carnet du soir</b><small>3 lignes pour faire le bilan de ta journée. Pas un journal intime : un vrai bilan, pour progresser un peu chaque jour.</small>
+ ${CQ.map(([ic,q,ph],i)=>`<label class="cbl" for="cb${i}">${ic} ${q}</label><textarea id="cb${i}" rows="2" maxlength="500" placeholder="${esc(ph)}">${esc(v[i]||'')}</textarea>`).join('')}
+ <p class="cbp">🔐 C’est rien que pour toi. Personne ne le lit, même pas le créateur de Cap 2027 : il reste sur ton téléphone.</p><p class="lterr" id="cberr" hidden>Écris au moins une ligne.</p>
+ <div class="ltb"><button type="button" class="go" data-cbs>Enregistrer mon bilan</button>${cbOpen?'<button type="button" class="ltl" data-cbx>Annuler</button>':''}</div></div></div>`;
+}
+function cbSave(){const a=CQ.map((_,i)=>(($('cb'+i)||{}).value||'').trim().slice(0,500));if(!a.some(Boolean)){$('cberr').hidden=false;return}
+ const d=today(),first=!cbEntry(d);prof.carnet={...(prof.carnet||{}),[d]:a};
+ const ks=Object.keys(prof.carnet).sort();if(ks.length>400)ks.slice(0,ks.length-400).forEach(k=>delete prof.carnet[k]);
+ cbOpen=false;saveProf();render();toast(first?(a[2]?'Bilan enregistré. Demain matin, je te rappelle ce que tu veux faire autrement.':'Bilan enregistré. Bravo, tu progresses.'):'Bilan modifié.')}
+function cbHist(){const ks=Object.keys(prof.carnet||{}).sort().reverse();
+ return `<button type="button" class="colh" data-cbh aria-expanded="${!!prof.cbHistOpen}"><b>📓 Mon carnet du soir</b> <small>${ks.length} bilan${ks.length>1?'s':''}</small><span class="colp"></span><span class="colc">${prof.cbHistOpen?'Replier ▴':'Voir ▾'}</span></button>
+ ${prof.cbHistOpen?(ks.length?`<p class="cbp">🔐 Rien que pour toi : personne d’autre ne le lit.</p><div class="cbhs">${ks.slice(0,60).map(k=>{const a=prof.carnet[k];return `<div class="cbh"><b>${fmtLong(k)}</b>${CQ.map(([ic,q],i)=>a[i]?`<p><span>${ic} ${q}</span>${esc(a[i])}</p>`:'').join('')}</div>`}).join('')}</div>`:'<p class="cbp">Ton premier bilan s’écrit ce soir, à partir de 17 h, sur l’écran Aujourd’hui.</p>'):''}`}
+/* ✉️ Lettre à moi dans un an : on écrit où on espère être, elle est scellée un an, puis elle s'ouvre et on compare.
+   Elle reste dans le profil, sur le téléphone : personne d'autre ne la lit. */
+const fmtY=d=>{const x=parse(d),n=x.getDate();return (n===1?'1er':n)+' '+x.toLocaleDateString('fr-FR',{month:'long'})+' '+x.getFullYear()};
+const ltOpenDay=d=>{const y=(+d.slice(0,4)+1)+d.slice(4);return isNaN(new Date(y+'T12:00:00'))?(+d.slice(0,4)+1)+'-03-01':y};
+const ltQ=[['🎯','Dans un an, où veux-tu en être ?','Ex. : courir 10 km sans m’arrêter, avoir lancé mon projet, dormir mieux…'],['💪','Qu’est-ce que tu veux avoir changé ?','Ex. : arrêter de remettre à demain, boire plus d’eau, avoir confiance en moi…'],['💌','Un mot pour toi, dans un an','Ex. : Si tu lis ça, sois fier du chemin, même si tout n’est pas parfait…']];
+const ltArrived=()=>prof.letter&&today()>=prof.letter.open;
+const ltLeft=()=>Math.max(0,Math.round((new Date(prof.letter.open+'T12:00:00')-new Date(today()+'T12:00:00'))/864e5));
+function ltCard(where){
+ const L=prof.letter,d=today();
+ if(!L){if(where==='top'&&(d>'2027-01-31'||prof.ltLater===d))return '';
+  return `<div class="ltk"><span class="lte">✉️</span><div><b>Écris une lettre à toi, dans un an</b><small>Dis-toi où tu espères être. Elle sera scellée jusqu’au ${fmtY(ltOpenDay(d))} : ce jour-là, elle s’ouvre et tu verras où tu en es vraiment.</small><div class="ltb"><button type="button" class="go" data-ltw>Écrire ma lettre</button>${where==='top'?'<button type="button" class="ltl" data-ltlater>Plus tard</button>':''}</div></div></div>`}
+ if(ltArrived())return (where==='top'&&L.read)?'':`<div class="ltk arr"><span class="lte">📬</span><div><b>${L.read?'Ta lettre à toi-même':'Ta lettre est arrivée !'}</b><small>Tu l’as écrite le ${fmtY(L.at)}. ${L.read?'Relis-la quand tu veux.':'Ouvre-la et regarde le chemin parcouru.'}</small><div class="ltb"><button type="button" class="go" data-ltr>${L.read?'Relire':'Ouvrir ma lettre'}</button></div></div></div>`;
+ if(where==='top')return '';
+ const n=ltLeft();return `<div class="ltk sealed"><span class="lte">🔒</span><div><b>Ta lettre est scellée</b><small>Écrite le ${fmtY(L.at)}. Elle s’ouvrira le ${fmtY(L.open)} : encore ${n} jour${n>1?'s':''}. Continue, ton toi de l’an prochain compte sur toi.</small></div></div>`;
+}
+function ltShow(html){$('ltc').innerHTML=html;$('lt').classList.add('on');$('lt').scrollTop=0}
+function ltWrite(){const o=ltOpenDay(today());
+ ltShow(`<button type="button" class="ltx" data-ltx aria-label="Fermer">✕</button><h2>✉️ Lettre à moi dans un an</h2>
+ <ol class="lth"><li><b>Tu écris</b> où tu espères être dans un an.</li><li><b>On la scelle</b> : impossible de la relire avant le ${fmtY(o)}.</li><li><b>Le jour venu</b>, elle s’ouvre : tu compares ce que tu espérais et où tu en es vraiment.</li></ol>
+ ${ltQ.map(([e,q,ph],i)=>`<label class="ltq" for="lt${i}">${e} ${q}</label><textarea id="lt${i}" rows="3" maxlength="1500" placeholder="${esc(ph)}"></textarea>`).join('')}
+ <p class="ltp">🔐 Elle reste sur ton téléphone. Personne d’autre ne peut la lire, pas même nous.</p><p class="lterr" id="lterr" hidden>Écris au moins une réponse.</p>
+ <button type="button" class="go ltgo" data-lts>Sceller ma lettre ✉️</button>`);setTimeout(()=>{const t=$('lt0');t&&t.focus()},80)}
+function ltSeal(){const a=ltQ.map((_,i)=>(($('lt'+i)||{}).value||'').trim().slice(0,1500));if(!a.some(Boolean)){$('lterr').hidden=false;return}
+ const S=stats(),d=today();prof.letter={at:d,open:ltOpenDay(d),a,pts:S.xp,resos:(prof.resos||[]).map(r=>(r.e||'🎯')+' '+r.t).slice(0,12),read:false};saveProf();$('lt').classList.remove('on');render();
+ celebrate({e:'✉️',c:'linear-gradient(135deg,#6366f1,#ec4899)',r:1,k:'Lettre scellée',t:'Rendez-vous le '+fmtY(prof.letter.open),p:'Ta lettre est bien gardée. Ce jour-là, elle s’ouvrira et tu verras tout le chemin parcouru. À toi de jouer !',btn:'Promis 💪'})}
+function ltRead(){const L=prof.letter;if(!L||!ltArrived())return;const S=stats(),held=(prof.resos||[]).reduce((n,r)=>n+resoSt(r).held,0);
+ ltShow(`<button type="button" class="ltx" data-ltx aria-label="Fermer">✕</button><h2>📬 Ta lettre du ${fmtY(L.at)}</h2>
+ <div class="ltpaper">${ltQ.map(([e,q],i)=>L.a[i]?`<p class="ltq2">${e} ${q}</p><p class="lta">${esc(L.a[i]).replace(/\n/g,'<br>')}</p>`:'').join('')}</div>
+ <h3>Ce jour-là, et aujourd’hui</h3><div class="ltcmp"><div><small>Ce jour-là</small><b>${L.pts}</b><span>point${L.pts>1?'s':''}</span></div><div><small>Aujourd’hui</small><b>${S.xp}</b><span>point${S.xp>1?'s':''}</span></div><div><small>Résolutions tenues</small><b>${held}</b><span>jour${held>1?'s':''}</span></div></div>
+ ${L.resos&&L.resos.length?`<p class="ltp">Tes résolutions quand tu as écrit : ${L.resos.map(esc).join(', ')}.</p>`:''}
+ <p class="ltp">Alors, où en es-tu par rapport à ce que tu espérais ? Quoi qu’il arrive, tu as avancé. Écris la prochaine pour l’année qui vient.</p>
+ <button type="button" class="go ltgo" data-ltnew>Écrire ma lettre pour l’an prochain ✉️</button>`);
+ if(!L.read){L.read=true;saveProf();render();confetti(60)}}
+$('lt').onclick=e=>{if(e.target===$('lt')||e.target.closest('[data-ltx]')){$('lt').classList.remove('on');return}
+ if(e.target.closest('[data-lts]')){ltSeal();return}
+ if(e.target.closest('[data-ltnew]')){prof.letters=[...(prof.letters||[]),prof.letter].slice(-10);prof.letter=null;saveProf();ltWrite();return}};
 route();maybeOnb();
 /* Message du Nouvel An : la première chose qu'on voit en ouvrant l'appli, une seule fois, du 1er au 7 janvier 2027. */
 (()=>{const d=today();if(d<'2027-01-01'||d>'2027-01-07')return;try{if(localStorage.getItem('cap2027.ny27'))return;localStorage.setItem('cap2027.ny27','1')}catch(e){return}
