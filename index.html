@@ -1526,7 +1526,7 @@ async function joinLeague(code){
  if(j){LEAGUE=code;lsSet('cap2027.league',code);toast('Tu as rejoint la ligue « '+(j.name||'')+' »');BOARD=null;await loadBoard(true);render()}
 }
 async function inviteLeague(code,name){
- const url='https://don-t-give-up.github.io/cap-2027/?ligue='+code,txt=`Rejoins ma ligue « ${name} » sur Cap 2027 : on coche ce qu’on s’est promis de faire et on se tire la bourre toute l’année. Le code : ${code}`;
+ const url='https://don-t-give-up.github.io/cap-2027/?ligue='+code,txt=`Coucou ! Rejoins notre groupe « ${name} » sur Cap 2027 : on tient nos résolutions ensemble et on s’encourage toute l’année. Tu viens ? 💙 Code : ${code}`;
  if(NATIVE){NATIVE.share(txt+' '+url);return}
  try{if(navigator.share){await navigator.share({title:'Cap 2027',text:txt,url});return}}catch(e){if(e&&e.name==='AbortError')return}
  try{await navigator.clipboard.writeText(txt+' '+url);toast('Invitation copiée. Colle-la dans un message.')}catch(e){toast('Code : '+code)}
@@ -2147,17 +2147,17 @@ async function enableNotif(){
  render();
 }
 async function invite(){
- const url='https://don-t-give-up.github.io/cap-2027/',txt='Rejoins-moi sur Cap 2027 : on coche ce qu’on s’était promis de faire, on gagne des points et on se tire la bourre au classement de l’année.'+(prof.pseudo?' Mon pseudo : '+prof.pseudo+'.':'');
+ const url='https://don-t-give-up.github.io/cap-2027/',txt='Coucou ! Cette année, je tiens mes résolutions avec Cap 2027. C’est gratuit, et c’est plus sympa à plusieurs : on s’encourage toute l’année. Tu viens avec moi ? 💙';
  if(NATIVE){NATIVE.share(txt+' '+url);return}
  try{if(navigator.share){await navigator.share({title:'Cap 2027',text:txt,url});return}}catch(e){if(e&&e.name==='AbortError')return}
  try{await navigator.clipboard.writeText(txt+' '+url);toast('Lien copié. Colle-le dans un message.')}catch(e){toast(url)}
 }
 async function shareProgress(S){
- const who=prof.name||'Moi';
- const fv=favStk(),txt=`${fv?fv.e+' ':''}Cap 2027 · ${who} : niveau ${S.level} (${lvlName(S.level)}), ${S.xp} points, série de ${S.streak} jour${S.streak>1?'s':''}, ${unlocked(S).size} succès débloqués sur ${BADGES.length}, ${STK.filter(x=>prof.stickers[x.id]).length} émoticônes collectionnées.${prof.resos.length?' Mes résolutions : '+prof.resos.map(r=>r.e+' '+r.t+' ('+resoSt(r).held+'/'+r.dur+' jours)').join(', ')+'.':''} À toi de jouer !`;
- const url=/^https:/.test(location.href)&&!IN_CLAUDE?location.href.split('#')[0]:'';
- try{if(navigator.share){await navigator.share({title:'Cap 2027',text:txt,url:url||undefined});return}}catch(e){if(e&&e.name==='AbortError')return}
- try{await navigator.clipboard.writeText(txt+(url?' '+url:''));toast('Copié. Colle-le dans le groupe de la famille ou des amis.')}catch(e){toast(txt)}
+ const fv=favStk(),n=S.streak,url='https://don-t-give-up.github.io/cap-2027/';
+ const txt=`${fv?fv.e+' ':''}J’avance sur Cap 2027 : ${S.xp} point${S.xp>1?'s':''}, niveau ${S.level}${n>1?`, ${n} jours d’affilée`:''}. Et toi, tu te lances ? 💙`;
+ if(NATIVE){NATIVE.share(txt+' '+url);return}
+ try{if(navigator.share){await navigator.share({title:'Cap 2027',text:txt,url});return}}catch(e){if(e&&e.name==='AbortError')return}
+ try{await navigator.clipboard.writeText(txt+' '+url);toast('Copié. Colle-le dans le groupe de la famille ou des amis.')}catch(e){toast(txt)}
 }
 function exportData(){
  const json=JSON.stringify({app:'cap2027',v:2,at:new Date().toISOString(),profile:prof,tasks:[...tasks.values()]},null,1);
